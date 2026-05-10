@@ -55,8 +55,10 @@ Recomendacion actual:
 
 1. Importa el repo en Vercel.
 2. Configura `apps/web` como `Root Directory`.
-3. Anade `NEXT_PUBLIC_API_BASE_URL=https://<tu-api-staging>/api`.
-4. Mantén previews automáticas por PR activadas.
+3. Usa `npm install` como `Install Command` y `npm run build` como `Build Command`.
+4. Anade `NEXT_PUBLIC_API_BASE_URL=https://atx-mvp.onrender.com/api` en Production y Preview.
+5. Manten `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` vacias mientras no haya auth real.
+6. Manten previews automaticas por PR activadas.
 
 ### API en Render
 
@@ -73,10 +75,10 @@ Configuracion sugerida del servicio:
   - `Free` si solo quieres probar sin coste y aceptas arranques mas lentos
 - Environment:
   - `ASPNETCORE_ENVIRONMENT=Production`
-  - `CORS_ALLOWED_ORIGINS=https://<tu-web-estable>.vercel.app`
-  - `CORS_ALLOW_VERCEL_PREVIEWS=true`
+  - `CORS_ALLOW_VERCEL_PREVIEWS=true` si quieres sobrescribir el valor versionado
+  - `CORS_ALLOWED_ORIGINS=https://<tu-web-estable>.vercel.app` cuando exista un dominio fijo adicional
 
-Cuando exista un dominio estable adicional, añádelo tambien a `CORS_ALLOWED_ORIGINS`.
+La configuracion versionada de la API permite localhost y previews `https://*.vercel.app`. Cuando exista un dominio estable adicional, anadelo tambien a `CORS_ALLOWED_ORIGINS`.
 
 ## Supabase
 

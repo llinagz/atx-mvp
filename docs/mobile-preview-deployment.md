@@ -20,7 +20,7 @@ Configura un proyecto nuevo con estos valores:
 
 Variables de entorno minimas:
 
-- `NEXT_PUBLIC_API_BASE_URL=https://<render-service>.onrender.com/api`
+- `NEXT_PUBLIC_API_BASE_URL=https://atx-mvp.onrender.com/api`
 - `NEXT_PUBLIC_ATX_DEMO_USER_ID=11111111-1111-1111-1111-111111111111`
 
 Variables opcionales para futuros flujos remotos de auth:
@@ -50,17 +50,18 @@ Crear un Web Service con:
 Variables de entorno minimas:
 
 - `ASPNETCORE_ENVIRONMENT=Production`
-- `CORS_ALLOW_VERCEL_PREVIEWS=true`
+- La configuracion versionada ya permite previews `https://*.vercel.app`
 
 Variables de entorno recomendadas:
 
 - `CORS_ALLOWED_ORIGINS=https://<tu-web-estable>.vercel.app`
+- `CORS_ALLOW_VERCEL_PREVIEWS=true` si se quiere forzar desde Render
 
 Notas:
 
 - El backend sigue funcionando con datos demo en memoria.
 - Si se usa un dominio custom o una URL estable de Vercel, añadirla a `CORS_ALLOWED_ORIGINS`.
-- `CORS_ALLOW_VERCEL_PREVIEWS=true` abre acceso a previews `https://*.vercel.app`.
+- `CORS_ALLOW_VERCEL_PREVIEWS=true` abre acceso a previews `https://*.vercel.app` cuando se gestiona por variable de entorno.
 
 ## Flujo diario
 
