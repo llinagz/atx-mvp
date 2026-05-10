@@ -1,0 +1,16 @@
+.git
+.github
+.next
+.codex-logs
+node_modules
+apps/web/.next
+apps/web/node_modules
+apps/api/**/bin
+apps/api/**/obj
+bin
+obj
+*.user
+*.suo
+.env
+.env.local
+apps/web/.env.local

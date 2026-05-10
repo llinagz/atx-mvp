@@ -21,6 +21,7 @@ Configura un proyecto nuevo con estos valores:
 Variables de entorno minimas:
 
 - `NEXT_PUBLIC_API_BASE_URL=https://<render-service>.onrender.com/api`
+- `NEXT_PUBLIC_ATX_DEMO_USER_ID=11111111-1111-1111-1111-111111111111`
 
 Variables opcionales para futuros flujos remotos de auth:
 
@@ -40,7 +41,11 @@ Crear un Web Service con:
 - Branch: `main` para staging compartida
 - Runtime: `Docker`
 - Dockerfile path: `apps/api/src/ATX.Api/Dockerfile`
+- Alternative: usar el `render.yaml` de la raiz como Blueprint
 - Health check path: `/`
+- Plan:
+  - `Starter` recomendado para una URL de pruebas mas estable
+  - `Free` valido si priorizas coste cero y aceptas cold starts
 
 Variables de entorno minimas:
 

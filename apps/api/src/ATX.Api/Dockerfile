@@ -7,9 +7,9 @@ RUN dotnet publish apps/api/src/ATX.Api/ATX.Api.csproj -c Release -o /app/publis
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
-ENV ASPNETCORE_URLS=http://0.0.0.0:10000
+ENV PORT=10000
 EXPOSE 10000
 
 COPY --from=build /app/publish .
 
-ENTRYPOINT ["dotnet", "ATX.Api.dll"]
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://0.0.0.0:${PORT:-10000} dotnet ATX.Api.dll"]

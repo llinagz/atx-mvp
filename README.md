@@ -34,6 +34,7 @@ La API usa datos seed en memoria para que la demo arranque sin credenciales. Par
 Variables utiles:
 
 - `NEXT_PUBLIC_API_BASE_URL`: base URL publica de la API para el frontend.
+- `NEXT_PUBLIC_ATX_DEMO_USER_ID`: user demo del frontend mientras no haya auth real.
 - `CORS_ALLOWED_ORIGINS`: lista separada por comas con orígenes exactos permitidos por la API.
 - `CORS_ALLOW_VERCEL_PREVIEWS=true`: permite orígenes `https://*.vercel.app` para previews web.
 
@@ -60,12 +61,16 @@ Recomendacion actual:
 ### API en Render
 
 La API incluye un `Dockerfile` en `apps/api/src/ATX.Api/Dockerfile`.
+Tambien hay un `render.yaml` en la raiz para dejar el servicio documentado como Blueprint.
 
 Configuracion sugerida del servicio:
 
 - Runtime: `Docker`
 - Dockerfile path: `apps/api/src/ATX.Api/Dockerfile`
 - Health check path: `/`
+- Plan:
+  - `Starter` si quieres evitar cold starts en la API staging
+  - `Free` si solo quieres probar sin coste y aceptas arranques mas lentos
 - Environment:
   - `ASPNETCORE_ENVIRONMENT=Production`
   - `CORS_ALLOWED_ORIGINS=https://<tu-web-estable>.vercel.app`
