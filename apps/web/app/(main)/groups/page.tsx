@@ -1,10 +1,12 @@
-import { AppHeader } from "@/components/layout/AppHeader";
 import { CrewCard } from "@/components/crew/CrewCard";
+import { AppHeader } from "@/components/layout/AppHeader";
 import { ButtonLink } from "@/components/ui/Button";
-import { crews } from "@/features/shared/mock-data";
+import { getMyGroups } from "@/lib/api";
 import { PlusCircle, Sparkles } from "lucide-react";
 
-export default function GroupsPage() {
+export default async function GroupsPage() {
+  const crews = await getMyGroups();
+
   return (
     <div className="stack">
       <AppHeader />

@@ -1,31 +1,57 @@
 const { spawn } = require("child_process");
+const path = require("path");
 
-const child = spawn(
-  process.execPath,
-  ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", "3010"],
-  {
-    cwd: __dirname + "/..",
-    stdio: ["ignore", "pipe", "pipe"]
-  }
-);
+const webRoot = path.join(__dirname, "..");
+const repoRoot = path.join(__dirname, "..", "..", "..");
+const dotnet = process.platform === "win32" ? "dotnet.exe" : "dotnet";
 
 const chunks = [];
+let webChild;
+let apiChild;
 let settled = false;
 
-child.stdout.on("data", (chunk) => {
-  chunks.push(chunk.toString());
-});
+function track(child, label) {
+  child.stdout.on("data", (chunk) => {
+    chunks.push(`[${label}] ${chunk.toString()}`);
+  });
 
-child.stderr.on("data", (chunk) => {
-  chunks.push(chunk.toString());
-});
+  child.stderr.on("data", (chunk) => {
+    chunks.push(`[${label}] ${chunk.toString()}`);
+  });
+}
+
+function startWeb() {
+  webChild = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", "3010"], {
+    cwd: webRoot,
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  track(webChild, "web");
+}
+
+function startApi() {
+  apiChild = spawn(dotnet, ["run", "--project", "apps/api/src/ATX.Api/ATX.Api.csproj", "--no-build"], {
+    cwd: repoRoot,
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  track(apiChild, "api");
+}
+
+function stopChildren() {
+  if (webChild && !webChild.killed) {
+    webChild.kill();
+  }
+
+  if (apiChild && !apiChild.killed) {
+    apiChild.kill();
+  }
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function waitForServer() {
-  for (let attempt = 0; attempt < 30; attempt++) {
+async function waitForUrl(url, label) {
+  for (let attempt = 0; attempt < 40; attempt++) {
     try {
-      const response = await fetch("http://127.0.0.1:3010/home");
+      const response = await fetch(url);
       if (response.ok) {
         return;
       }
@@ -34,44 +60,49 @@ async function waitForServer() {
     }
   }
 
-  throw new Error(`Next dev server did not become ready.\n${chunks.join("")}`);
+  throw new Error(`${label} did not become ready.\n${chunks.join("")}`);
 }
 
-async function smoke(path) {
-  const response = await fetch(`http://127.0.0.1:3010${path}`);
+async function smoke(pathname) {
+  const response = await fetch(`http://127.0.0.1:3010${pathname}`);
   if (!response.ok) {
-    throw new Error(`${path} returned ${response.status}`);
+    throw new Error(`${pathname} returned ${response.status}`);
   }
 
   const html = await response.text();
   if (!html.includes("ATX")) {
-    throw new Error(`${path} did not render ATX shell.`);
+    throw new Error(`${pathname} did not render ATX shell.`);
   }
 
-  console.log(`PASS ${path}`);
+  console.log(`PASS ${pathname}`);
 }
 
 async function run() {
   try {
-    await waitForServer();
+    startApi();
+    await waitForUrl("http://127.0.0.1:5160/", "ATX API");
+
+    startWeb();
+    await waitForUrl("http://127.0.0.1:3010/home", "Next dev server");
+
     await smoke("/home");
     await smoke("/groups");
     await smoke("/checkins");
     await smoke("/profile");
     settled = true;
   } finally {
-    child.kill();
+    stopChildren();
   }
 }
 
 run().catch((error) => {
   console.error(error);
-  child.kill();
+  stopChildren();
   process.exitCode = 1;
 });
 
 process.on("exit", () => {
   if (!settled) {
-    child.kill();
+    stopChildren();
   }
 });

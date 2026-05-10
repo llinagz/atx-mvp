@@ -18,6 +18,12 @@ public sealed class EventsController : ControllerBase
         this.checkIns = checkIns;
     }
 
+    [HttpGet("{eventId:guid}")]
+    public Task<EventDto> GetEvent(Guid eventId, CancellationToken cancellationToken)
+    {
+        return events.GetEventAsync(eventId, cancellationToken);
+    }
+
     [HttpPatch("{eventId:guid}")]
     public Task<EventDto> UpdateEvent(Guid eventId, UpdateEventRequest request, CancellationToken cancellationToken)
     {

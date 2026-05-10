@@ -1,42 +1,55 @@
 import { AppHeader } from "@/components/layout/AppHeader";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { TextArea, TextField } from "@/components/ui/TextField";
-import { findEvent } from "@/features/shared/mock-data";
-import { Camera, CheckCircle, Star } from "lucide-react";
+import { deleteEventAction, updateEventAction } from "@/lib/actions";
+import { fallbackImage, getEvent } from "@/lib/api";
+import { Camera, CheckCircle, Star, Trash2 } from "lucide-react";
 
 export default async function EditEventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
-  const event = findEvent(eventId);
+  const event = await getEvent(eventId);
+  const saveAction = updateEventAction.bind(null, event.id);
+  const removeAction = deleteEventAction.bind(null, event.id, event.groupId);
 
   return (
     <div className="stack">
-      <AppHeader backHref={`/groups/${event.crewId}/settings`} />
+      <AppHeader backHref={`/groups/${event.groupId}/settings`} />
       <section className="stack-tight">
         <span className="eyebrow">Gestion de eventos</span>
         <h1 className="screen-title">Modificar evento</h1>
       </section>
-      <form className="form-card stack">
+      <form action={saveAction} className="form-card stack">
         <div className="media-card" style={{ minHeight: 210 }}>
-          <img src={event.imageUrl} alt={event.name} />
+          <img src={event.imageUrl ?? fallbackImage(event.id)} alt={event.name} />
           <div className="media-content">
             <span className="badge badge-primary">
-              <Camera size={14} /> Cambiar portada
+              <Camera size={14} /> Portada actual
             </span>
           </div>
         </div>
-        <TextField label="Titulo del evento" defaultValue={event.name} />
-        <TextArea label="Descripcion" defaultValue={event.description} />
-        <TextField label="Puntos de recompensa" type="number" defaultValue={event.points} />
+        <TextField label="URL de imagen" name="imageUrl" defaultValue={event.imageUrl ?? ""} />
+        <TextField label="Titulo del evento" name="name" defaultValue={event.name} required />
+        <TextArea label="Descripcion" name="description" defaultValue={event.description ?? ""} />
+        <TextField label="Puntos de recompensa" name="pointsReward" type="number" defaultValue={event.pointsReward} min={1} required />
+        <label className="cluster surface-card" style={{ padding: 14, cursor: "pointer" }}>
+          <input type="checkbox" name="isActive" defaultChecked={event.isActive} />
+          <span>Evento activo</span>
+        </label>
         <section className="surface-card stack-tight" style={{ padding: 16 }}>
           <span className="badge badge-primary">
-            <Star size={14} /> Vista previa en feed
+            <Star size={14} /> Vista previa
           </span>
           <h2 className="section-title">{event.name}</h2>
-          <p className="body-copy">{event.points * 100} PTS · {event.when}</p>
+          <p className="body-copy">+{event.pointsReward} PTS - {event.groupName}</p>
         </section>
-        <ButtonLink href={`/groups/${event.crewId}/settings`}>
+        <Button>
           <CheckCircle size={18} /> Actualizar evento
-        </ButtonLink>
+        </Button>
+      </form>
+      <form action={removeAction}>
+        <Button variant="secondary" style={{ width: "100%", color: "var(--danger)" }}>
+          <Trash2 size={18} /> Eliminar evento
+        </Button>
       </form>
     </div>
   );
