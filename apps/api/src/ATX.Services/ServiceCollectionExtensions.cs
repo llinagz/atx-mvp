@@ -1,0 +1,17 @@
+using ATX.Application.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ATX.Services;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddAtxServices(this IServiceCollection services)
+    {
+        services.AddScoped<IProfileService, ProfileService>();
+        services.AddScoped<IGroupService, GroupService>();
+        services.AddScoped<IEventService, EventService>();
+        services.AddScoped<ICheckInService, CheckInService>();
+
+        return services;
+    }
+}

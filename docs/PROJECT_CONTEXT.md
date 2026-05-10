@@ -1,0 +1,152 @@
+# ATX MVP Project Context
+
+## Que es ATX
+
+ATX es una red social gamificada de experiencias reales. El producto convierte planes fuera de casa en un juego privado entre crews: grupos de amigos que crean eventos, hacen check-ins con foto, validan experiencias de otros miembros y compiten por puntos y ranking.
+
+El MVP no busca ser una red social publica generalista. El foco es demostrar el core:
+
+- Crews privadas.
+- Eventos creados por administradores.
+- Check-ins con fotografia.
+- Validacion social por miembros de la crew.
+- Puntos y ranking por crew.
+
+## Estado actual del repo
+
+El repo contiene una demo local completa con:
+
+- `apps/web`: PWA mobile-first con Next.js, React, TypeScript y Tailwind.
+- `apps/api`: backend ASP.NET Core con Clean Architecture.
+- `supabase/migrations`: migracion SQL inicial para Supabase.
+- `docs`: contexto tecnico y decisiones de arquitectura.
+
+La app web usa datos demo/mock para que la experiencia visual sea navegable desde el primer minuto. La API usa repositorios in-memory para poder arrancar sin credenciales, pero el modelo y los puertos estan preparados para conectar Supabase/Postgres.
+
+## Decisiones tomadas
+
+- Frontend: Next.js App Router, React, TypeScript, Tailwind y PWA online-first.
+- Estetica: sistema visual "Kinetic Horizon" inspirado en Google Stitch, con dark mode tonal, Solar Orange, Cyber Blue, Golden Hour, bottom nav fija y lenguaje de producto "Crew".
+- Backend: ASP.NET Core con Controllers clasicos y Clean Architecture pragmatica:
+  - `ATX.Domain`: entidades, enums, errores y reglas puras.
+  - `ATX.Application`: DTOs, requests, puertos y contratos.
+  - `ATX.Services`: casos de uso y reglas de negocio.
+  - `ATX.Infrastructure`: persistencia demo, clock y current user context.
+  - `ATX.Api`: controllers, CORS, middleware y composition root.
+- Auth objetivo: Supabase Auth para email/password y Google. La API .NET validara JWT de Supabase cuando se conecte persistencia real.
+- Persistencia objetivo: Supabase Postgres + Storage. En el estado actual, la migracion esta preparada y la demo local funciona in-memory.
+- Validacion de check-ins: cualquier miembro de la crew excepto el autor puede votar.
+- Resolucion de check-ins: se aprueba con minimo 2 votos positivos y mayoria positiva; se rechaza con minimo 2 votos negativos y mayoria negativa; expira a las 24h.
+- Grupos pequenos: se mantiene minimo de 2 votos, por lo que hacen falta al menos 3 miembros para resolver check-ins.
+- Extras visuales de Stitch como QR, rachas, badges, visibilidad publica o prioridad de evento son visual-only en MVP.
+
+## Rutas principales
+
+Frontend:
+
+- `/login`
+- `/register`
+- `/home`
+- `/onboarding`
+- `/groups`
+- `/groups/new`
+- `/groups/[groupId]`
+- `/groups/[groupId]/settings`
+- `/checkins`
+- `/checkins/[eventId]`
+- `/events`
+- `/events/new`
+- `/events/[eventId]/edit`
+- `/profile`
+
+API:
+
+- `GET /api/me`
+- `POST /api/me/profile`
+- `GET /api/groups`
+- `GET /api/groups/created`
+- `POST /api/groups`
+- `GET /api/groups/{groupId}`
+- `PATCH /api/groups/{groupId}`
+- `POST /api/groups/{groupId}/invites`
+- `POST /api/invites/{code}/join`
+- `GET /api/groups/{groupId}/events`
+- `POST /api/groups/{groupId}/events`
+- `PATCH /api/events/{eventId}`
+- `DELETE /api/events/{eventId}`
+- `GET /api/checkins/available`
+- `POST /api/events/{eventId}/checkins`
+- `GET /api/feed/checkins`
+- `POST /api/checkins/{checkInId}/validations`
+- `POST /api/checkins/expire`
+
+## Comandos utiles
+
+Desde la raiz:
+
+```powershell
+dotnet build ATX.slnx
+dotnet run --project apps/api/tests/ATX.Tests/ATX.Tests.csproj
+dotnet run --project apps/api/src/ATX.Api/ATX.Api.csproj
+```
+
+Desde `apps/web`:
+
+```powershell
+npm.cmd install
+npm.cmd run build
+npm.cmd run smoke
+npm.cmd run dev
+```
+
+URLs locales habituales:
+
+- API: `http://localhost:5160`
+- Web dev: `http://127.0.0.1:3000`
+
+Durante la implementacion inicial tambien se uso `http://127.0.0.1:3020/home` para una revision visual con el navegador integrado.
+
+## Verificacion ya realizada
+
+- `dotnet build ATX.slnx`: correcto.
+- `dotnet run --project apps/api/tests/ATX.Tests/ATX.Tests.csproj`: correcto.
+- `npm.cmd install`: correcto.
+- `npm.cmd run build`: correcto.
+- `npm.cmd run smoke`: correcto.
+- Revision en navegador integrado de `/home`, `/groups`, `/checkins`, `/events`, `/profile`: sin errores de consola.
+
+Nota: `npm install` reporto 2 vulnerabilidades moderadas. No se ejecuto `npm audit fix --force` porque puede introducir cambios rompientes.
+
+## Proximos pasos recomendados
+
+1. Conectar Supabase real:
+   - Aplicar la migracion SQL.
+   - Crear buckets Storage.
+   - Sustituir repositorios in-memory por implementaciones Npgsql/Dapper.
+   - Validar JWT de Supabase en API.
+
+2. Conectar frontend a API:
+   - Reemplazar datos mock por queries reales.
+   - Implementar Supabase Auth en login/registro.
+   - Propagar access token a la API.
+
+3. Completar flujos interactivos:
+   - Crear crew real.
+   - Crear/editar evento real.
+   - Subir imagen de check-in a Storage.
+   - Votar check-ins desde feed.
+   - Refrescar ranking tras aprobacion.
+
+4. Endurecer calidad:
+   - Migrar test runner console a xUnit si se desea.
+   - Anadir E2E Playwright.
+   - Revisar auditoria npm.
+   - Preparar despliegue beta.
+
+## Prompt para continuar en otro chat
+
+Usa este texto al abrir otro chat:
+
+```text
+Estoy continuando el proyecto ATX MVP. Lee README.md, docs/PROJECT_CONTEXT.md, docs/backend-architecture.md y la estructura del repo antes de proponer cambios. Quiero seguir desde el estado actual.
+```

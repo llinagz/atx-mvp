@@ -1,0 +1,14 @@
+node_modules/
+.next/
+bin/
+obj/
+.codex-logs/
+*.user
+*.suo
+.env
+.env.local
+apps/web/.env.local
+apps/web/.next/
+apps/web/node_modules/
+apps/api/**/bin/
+apps/api/**/obj/

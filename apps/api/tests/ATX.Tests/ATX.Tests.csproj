@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ATX.Domain\ATX.Domain.csproj" />
+    <ProjectReference Include="..\..\src\ATX.Application\ATX.Application.csproj" />
+    <ProjectReference Include="..\..\src\ATX.Services\ATX.Services.csproj" />
+    <ProjectReference Include="..\..\src\ATX.Infrastructure\ATX.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

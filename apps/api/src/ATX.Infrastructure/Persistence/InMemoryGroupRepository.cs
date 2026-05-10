@@ -1,0 +1,128 @@
+using ATX.Application.Repositories;
+using ATX.Domain.Common;
+using ATX.Domain.Entities;
+
+namespace ATX.Infrastructure.Persistence;
+
+internal sealed class InMemoryGroupRepository : IGroupRepository
+{
+    private readonly InMemoryAtxStore store;
+
+    public InMemoryGroupRepository(InMemoryAtxStore store)
+    {
+        this.store = store;
+    }
+
+    public Task<Group?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            return Task.FromResult(store.Groups.FirstOrDefault(group => group.Id == id));
+        }
+    }
+
+    public Task<IReadOnlyCollection<Group>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            var groupIds = store.Members.Where(member => member.UserId == userId).Select(member => member.GroupId).ToHashSet();
+            return Task.FromResult<IReadOnlyCollection<Group>>(store.Groups.Where(group => groupIds.Contains(group.Id)).ToArray());
+        }
+    }
+
+    public Task<IReadOnlyCollection<Group>> GetCreatedByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            return Task.FromResult<IReadOnlyCollection<Group>>(store.Groups.Where(group => group.CreatorId == userId).ToArray());
+        }
+    }
+
+    public Task AddAsync(Group group, GroupMember creatorMembership, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            store.Groups.Add(group);
+            store.Members.Add(creatorMembership);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateAsync(Group group, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            var index = store.Groups.FindIndex(existing => existing.Id == group.Id);
+            if (index >= 0)
+            {
+                store.Groups[index] = group;
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<GroupMember?> GetMemberAsync(Guid groupId, Guid userId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            return Task.FromResult(store.Members.FirstOrDefault(member => member.GroupId == groupId && member.UserId == userId));
+        }
+    }
+
+    public Task<IReadOnlyCollection<GroupMember>> GetMembersAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            return Task.FromResult<IReadOnlyCollection<GroupMember>>(store.Members.Where(member => member.GroupId == groupId).ToArray());
+        }
+    }
+
+    public Task AddMemberAsync(GroupMember member, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            if (store.Members.Any(existing => existing.GroupId == member.GroupId && existing.UserId == member.UserId))
+            {
+                throw new AtxException(AtxErrorKind.Conflict, "member.exists", "User is already a member of this crew.");
+            }
+
+            store.Members.Add(member);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateMemberAsync(GroupMember member, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            var index = store.Members.FindIndex(existing => existing.GroupId == member.GroupId && existing.UserId == member.UserId);
+            if (index >= 0)
+            {
+                store.Members[index] = member;
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task AddInviteAsync(GroupInvite invite, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            store.Invites.Add(invite);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<GroupInvite?> GetInviteByCodeAsync(string code, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            return Task.FromResult(store.Invites.FirstOrDefault(invite => invite.Code.Equals(code, StringComparison.OrdinalIgnoreCase)));
+        }
+    }
+}

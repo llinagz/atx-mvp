@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/apps/" />
+  <Folder Name="/apps/api/" />
+  <Folder Name="/apps/api/src/">
+    <Project Path="apps/api/src/ATX.Api/ATX.Api.csproj" />
+    <Project Path="apps/api/src/ATX.Application/ATX.Application.csproj" />
+    <Project Path="apps/api/src/ATX.Domain/ATX.Domain.csproj" />
+    <Project Path="apps/api/src/ATX.Infrastructure/ATX.Infrastructure.csproj" />
+    <Project Path="apps/api/src/ATX.Services/ATX.Services.csproj" />
+  </Folder>
+  <Folder Name="/apps/api/tests/">
+    <Project Path="apps/api/tests/ATX.Tests/ATX.Tests.csproj" />
+  </Folder>
+</Solution>

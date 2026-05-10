@@ -1,0 +1,17 @@
+namespace ATX.Application.Requests;
+
+public sealed record UpsertProfileRequest(string Username, string? FullName, string? AvatarUrl, string? City);
+
+public sealed record CreateGroupRequest(string Name, string? Description, string? ImageUrl);
+
+public sealed record UpdateGroupRequest(string Name, string? Description, string? ImageUrl);
+
+public sealed record CreateEventRequest(string Name, string? Description, string? ImageUrl, int PointsReward);
+
+public sealed record UpdateEventRequest(string Name, string? Description, string? ImageUrl, int PointsReward, bool IsActive);
+
+public sealed record CreateCheckInRequest(string ImageUrl);
+
+public sealed record CastValidationRequest(bool IsPositive);
+
+public sealed record AdjustMemberPointsRequest(int TotalPoints);

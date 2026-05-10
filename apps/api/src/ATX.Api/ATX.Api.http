@@ -1,0 +1,6 @@
+@ATX.Api_HostAddress = http://localhost:5160
+
+GET {{ATX.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

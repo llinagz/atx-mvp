@@ -1,0 +1,233 @@
+using ATX.Application.Abstractions;
+using ATX.Application.DTOs;
+using ATX.Application.Repositories;
+using ATX.Application.Requests;
+using ATX.Application.Services;
+using ATX.Domain.Common;
+using ATX.Domain.Entities;
+using ATX.Domain.Enums;
+
+namespace ATX.Services;
+
+internal sealed class GroupService : IGroupService
+{
+    private readonly ICurrentUserContext currentUser;
+    private readonly IClock clock;
+    private readonly IProfileRepository profiles;
+    private readonly IGroupRepository groups;
+    private readonly IEventRepository events;
+
+    public GroupService(
+        ICurrentUserContext currentUser,
+        IClock clock,
+        IProfileRepository profiles,
+        IGroupRepository groups,
+        IEventRepository events)
+    {
+        this.currentUser = currentUser;
+        this.clock = clock;
+        this.profiles = profiles;
+        this.groups = groups;
+        this.events = events;
+    }
+
+    public async Task<IReadOnlyCollection<GroupDto>> GetMyGroupsAsync(CancellationToken cancellationToken)
+    {
+        var userGroups = await groups.GetByUserIdAsync(currentUser.UserId, cancellationToken);
+        return await MapGroupsAsync(userGroups, cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<GroupDto>> GetCreatedGroupsAsync(CancellationToken cancellationToken)
+    {
+        var createdGroups = await groups.GetCreatedByUserIdAsync(currentUser.UserId, cancellationToken);
+        return await MapGroupsAsync(createdGroups, cancellationToken);
+    }
+
+    public async Task<GroupDetailDto> GetGroupAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        var group = await RequireGroupAsync(groupId, cancellationToken);
+        await RequireMembershipAsync(groupId, currentUser.UserId, cancellationToken);
+
+        var members = await groups.GetMembersAsync(groupId, cancellationToken);
+        var memberProfiles = await profiles.GetByIdsAsync(members.Select(member => member.UserId).ToArray(), cancellationToken);
+        var memberDtos = members
+            .OrderByDescending(member => member.TotalPoints)
+            .Select(member => DtoMapper.ToDto(member, memberProfiles.FirstOrDefault(profile => profile.Id == member.UserId)))
+            .ToArray();
+        var activeEvents = (await events.GetByGroupIdAsync(groupId, cancellationToken))
+            .Where(atxEvent => atxEvent.IsActive)
+            .OrderByDescending(atxEvent => atxEvent.CreatedAt)
+            .Select(atxEvent => DtoMapper.ToDto(atxEvent, group))
+            .ToArray();
+
+        var groupDto = await MapGroupAsync(group, cancellationToken);
+        return new GroupDetailDto(groupDto, memberDtos, activeEvents);
+    }
+
+    public async Task<GroupDto> CreateGroupAsync(CreateGroupRequest request, CancellationToken cancellationToken)
+    {
+        var now = clock.UtcNow;
+        var group = new Group
+        {
+            Id = Guid.NewGuid(),
+            Name = RequireText(request.Name, "name"),
+            Description = request.Description,
+            ImageUrl = request.ImageUrl,
+            CreatorId = currentUser.UserId,
+            CreatedAt = now
+        };
+        var creator = new GroupMember
+        {
+            GroupId = group.Id,
+            UserId = currentUser.UserId,
+            Role = MemberRole.Creator,
+            TotalPoints = 0,
+            JoinedAt = now
+        };
+
+        await groups.AddAsync(group, creator, cancellationToken);
+        return await MapGroupAsync(group, cancellationToken);
+    }
+
+    public async Task<GroupDto> UpdateGroupAsync(Guid groupId, UpdateGroupRequest request, CancellationToken cancellationToken)
+    {
+        var group = await RequireGroupAsync(groupId, cancellationToken);
+        await RequireAdminAsync(groupId, cancellationToken);
+
+        group.Name = RequireText(request.Name, "name");
+        group.Description = request.Description;
+        group.ImageUrl = request.ImageUrl;
+
+        await groups.UpdateAsync(group, cancellationToken);
+        return await MapGroupAsync(group, cancellationToken);
+    }
+
+    public async Task<GroupInviteDto> CreateInviteAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        await RequireGroupAsync(groupId, cancellationToken);
+        await RequireAdminAsync(groupId, cancellationToken);
+
+        var invite = new GroupInvite
+        {
+            Id = Guid.NewGuid(),
+            GroupId = groupId,
+            Code = CreateInviteCode(),
+            CreatedBy = currentUser.UserId,
+            CreatedAt = clock.UtcNow,
+            ExpiresAt = clock.UtcNow.AddDays(14)
+        };
+
+        await groups.AddInviteAsync(invite, cancellationToken);
+        return new GroupInviteDto(invite.Id, invite.GroupId, invite.Code, $"/join/{invite.Code}", invite.CreatedAt, invite.ExpiresAt);
+    }
+
+    public async Task<GroupDto> JoinByInviteAsync(string code, CancellationToken cancellationToken)
+    {
+        var invite = await groups.GetInviteByCodeAsync(code, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.NotFound, "invite.not_found", "Invite code was not found.");
+
+        if (invite.IsRevoked || invite.ExpiresAt <= clock.UtcNow)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "invite.expired", "Invite code is not active.");
+        }
+
+        var group = await RequireGroupAsync(invite.GroupId, cancellationToken);
+        var existing = await groups.GetMemberAsync(group.Id, currentUser.UserId, cancellationToken);
+
+        if (existing is null)
+        {
+            await groups.AddMemberAsync(new GroupMember
+            {
+                GroupId = group.Id,
+                UserId = currentUser.UserId,
+                Role = MemberRole.Member,
+                TotalPoints = 0,
+                JoinedAt = clock.UtcNow
+            }, cancellationToken);
+        }
+
+        return await MapGroupAsync(group, cancellationToken);
+    }
+
+    public async Task<GroupMemberDto> AdjustMemberPointsAsync(Guid groupId, Guid userId, AdjustMemberPointsRequest request, CancellationToken cancellationToken)
+    {
+        await RequireAdminAsync(groupId, cancellationToken);
+        var member = await groups.GetMemberAsync(groupId, userId, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.NotFound, "member.not_found", "Member was not found.");
+
+        member.TotalPoints = Math.Max(0, request.TotalPoints);
+        await groups.UpdateMemberAsync(member, cancellationToken);
+
+        var profile = await profiles.GetByIdAsync(userId, cancellationToken);
+        return DtoMapper.ToDto(member, profile);
+    }
+
+    private async Task<IReadOnlyCollection<GroupDto>> MapGroupsAsync(IReadOnlyCollection<Group> source, CancellationToken cancellationToken)
+    {
+        var result = new List<GroupDto>();
+
+        foreach (var group in source.OrderBy(group => group.Name))
+        {
+            result.Add(await MapGroupAsync(group, cancellationToken));
+        }
+
+        return result;
+    }
+
+    private async Task<GroupDto> MapGroupAsync(Group group, CancellationToken cancellationToken)
+    {
+        var member = await groups.GetMemberAsync(group.Id, currentUser.UserId, cancellationToken);
+        var members = await groups.GetMembersAsync(group.Id, cancellationToken);
+        var activeEvents = (await events.GetByGroupIdAsync(group.Id, cancellationToken)).Count(atxEvent => atxEvent.IsActive);
+
+        return new GroupDto(
+            group.Id,
+            group.Name,
+            group.Description,
+            group.ImageUrl,
+            group.CreatorId,
+            member?.Role ?? MemberRole.Member,
+            member?.TotalPoints ?? 0,
+            members.Count,
+            activeEvents,
+            group.CreatedAt);
+    }
+
+    private async Task<Group> RequireGroupAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        return await groups.GetByIdAsync(groupId, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.NotFound, "group.not_found", "Group was not found.");
+    }
+
+    private async Task<GroupMember> RequireMembershipAsync(Guid groupId, Guid userId, CancellationToken cancellationToken)
+    {
+        return await groups.GetMemberAsync(groupId, userId, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this crew.");
+    }
+
+    private async Task<GroupMember> RequireAdminAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        var member = await RequireMembershipAsync(groupId, currentUser.UserId, cancellationToken);
+        if (!DtoMapper.IsAdmin(member))
+        {
+            throw new AtxException(AtxErrorKind.Forbidden, "group.not_admin", "Only crew admins can perform this action.");
+        }
+
+        return member;
+    }
+
+    private static string RequireText(string value, string field)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new AtxException(AtxErrorKind.Validation, "validation.required", $"{field} is required.");
+        }
+
+        return value.Trim();
+    }
+
+    private static string CreateInviteCode()
+    {
+        return $"ATX-{Guid.NewGuid():N}"[..12].ToUpperInvariant();
+    }
+}
