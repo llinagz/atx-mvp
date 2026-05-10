@@ -1,9 +1,14 @@
 import { AppHeader } from "@/components/layout/AppHeader";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { TextArea, TextField } from "@/components/ui/TextField";
+import { createEventAction } from "@/lib/actions";
+import { getCreatedGroups } from "@/lib/api";
 import { Camera, Save, Star } from "lucide-react";
 
-export default function NewEventPage() {
+export default async function NewEventPage({ searchParams }: { searchParams: Promise<{ groupId?: string }> }) {
+  const [{ groupId }, groups] = await Promise.all([searchParams, getCreatedGroups()]);
+  const selectedGroupId = groupId ?? groups[0]?.id ?? "";
+
   return (
     <div className="stack">
       <AppHeader backHref="/events" />
@@ -12,25 +17,43 @@ export default function NewEventPage() {
         <h1 className="screen-title">Crear nuevo evento</h1>
         <p className="body-copy">Define la proxima experiencia. Los puntos se sumaran tras validar el check-in.</p>
       </section>
-      <form className="form-card stack">
-        <button className="surface-card stack-tight" style={{ padding: 24, border: 0, color: "var(--on-surface)" }} type="button">
-          <Camera color="var(--primary)" />
-          <strong>Subir imagen de portada</strong>
-          <span className="body-copy">Recomendado 16:9</span>
-        </button>
-        <TextField label="Nombre del evento" placeholder="Underground Pulse" />
-        <TextArea label="Descripcion detallada" placeholder="Que experiencia deben vivir?" />
-        <TextField label="Recompensa de evento" type="number" defaultValue={8} />
-        <div className="surface-card stack-tight" style={{ padding: 16 }}>
-          <span className="badge badge-primary">
-            <Star size={14} /> XP visual-only
-          </span>
-          <p className="body-copy">Prioridad, visibilidad y QR se mantienen como lenguaje visual, no como reglas MVP.</p>
-        </div>
-        <ButtonLink href="/events">
-          <Save size={18} /> Guardar evento
-        </ButtonLink>
-      </form>
+      {groups.length > 0 ? (
+        <form action={createEventAction} className="form-card stack">
+          <div className="surface-card stack-tight" style={{ padding: 24, color: "var(--on-surface)" }}>
+            <Camera color="var(--primary)" />
+            <strong>Imagen de portada</strong>
+            <span className="body-copy">Pega una URL publica temporal.</span>
+          </div>
+          <div className="field">
+            <label htmlFor="groupId">Crew</label>
+            <select className="input" id="groupId" name="groupId" defaultValue={selectedGroupId} required>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <TextField label="URL de imagen" name="imageUrl" placeholder="https://..." />
+          <TextField label="Nombre del evento" name="name" placeholder="Underground Pulse" required />
+          <TextArea label="Descripcion detallada" name="description" placeholder="Que experiencia deben vivir?" />
+          <TextField label="Recompensa de evento" name="pointsReward" type="number" defaultValue={8} min={1} required />
+          <div className="surface-card stack-tight" style={{ padding: 16 }}>
+            <span className="badge badge-primary">
+              <Star size={14} /> MVP local
+            </span>
+            <p className="body-copy">Prioridad, visibilidad, ubicacion y QR quedan para ramas posteriores.</p>
+          </div>
+          <Button>
+            <Save size={18} /> Guardar evento
+          </Button>
+        </form>
+      ) : (
+        <section className="surface-panel stack-tight" style={{ padding: 18 }}>
+          <h2 className="section-title">Primero crea una crew</h2>
+          <p className="body-copy">Solo los creadores o administradores pueden publicar eventos.</p>
+        </section>
+      )}
     </div>
   );
 }

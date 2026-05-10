@@ -1,9 +1,22 @@
 import { EventCard } from "@/components/checkin/EventCard";
 import { AppHeader } from "@/components/layout/AppHeader";
-import { events } from "@/features/shared/mock-data";
+import { getAvailableCheckIns, type EventDto } from "@/lib/api";
 import { Info, QrCode } from "lucide-react";
 
-export default function CheckInsPage() {
+export default async function CheckInsPage() {
+  const available = await getAvailableCheckIns();
+  const events: EventDto[] = available.map((event) => ({
+    id: event.eventId,
+    groupId: event.groupId,
+    groupName: event.groupName,
+    name: event.eventName,
+    description: event.description,
+    imageUrl: event.imageUrl,
+    pointsReward: event.pointsReward,
+    isActive: true,
+    createdAt: new Date().toISOString()
+  }));
+
   return (
     <div className="stack">
       <AppHeader />
@@ -28,7 +41,7 @@ export default function CheckInsPage() {
         <span className="badge badge-primary">
           <QrCode size={14} /> QR visual-only
         </span>
-        <p className="body-copy">El prototipo conserva el lenguaje de escaneo, pero el MVP real usara foto + validacion social.</p>
+        <p className="body-copy">El prototipo conserva el lenguaje de escaneo, pero el MVP real usa foto + validacion social.</p>
       </div>
     </div>
   );

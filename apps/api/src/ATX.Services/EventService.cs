@@ -23,6 +23,15 @@ internal sealed class EventService : IEventService
         this.events = events;
     }
 
+    public async Task<EventDto> GetEventAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        var atxEvent = await RequireEventAsync(eventId, cancellationToken);
+        var group = await RequireGroupAsync(atxEvent.GroupId, cancellationToken);
+        await RequireMembershipAsync(group.Id, cancellationToken);
+
+        return DtoMapper.ToDto(atxEvent, group);
+    }
+
     public async Task<IReadOnlyCollection<EventDto>> GetGroupEventsAsync(Guid groupId, CancellationToken cancellationToken)
     {
         var group = await RequireGroupAsync(groupId, cancellationToken);

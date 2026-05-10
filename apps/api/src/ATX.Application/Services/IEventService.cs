@@ -5,6 +5,8 @@ namespace ATX.Application.Services;
 
 public interface IEventService
 {
+    Task<EventDto> GetEventAsync(Guid eventId, CancellationToken cancellationToken);
+
     Task<IReadOnlyCollection<EventDto>> GetGroupEventsAsync(Guid groupId, CancellationToken cancellationToken);
 
     Task<EventDto> CreateEventAsync(Guid groupId, CreateEventRequest request, CancellationToken cancellationToken);

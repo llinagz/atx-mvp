@@ -1,0 +1,112 @@
+"use server";
+
+import {
+  createCheckIn,
+  createEvent,
+  createGroup,
+  createInvite,
+  deleteEvent,
+  joinInvite,
+  updateEvent,
+  updateGroup
+} from "@/lib/api";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+function text(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function optionalText(formData: FormData, key: string) {
+  const value = text(formData, key);
+  return value.length > 0 ? value : null;
+}
+
+function positiveInt(formData: FormData, key: string, fallback: number) {
+  const parsed = Number.parseInt(text(formData, key), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export async function createGroupAction(formData: FormData) {
+  const group = await createGroup({
+    name: text(formData, "name"),
+    description: optionalText(formData, "description"),
+    imageUrl: optionalText(formData, "imageUrl")
+  });
+
+  revalidatePath("/groups");
+  redirect(`/groups/${group.id}`);
+}
+
+export async function updateGroupAction(groupId: string, formData: FormData) {
+  await updateGroup(groupId, {
+    name: text(formData, "name"),
+    description: optionalText(formData, "description"),
+    imageUrl: optionalText(formData, "imageUrl")
+  });
+
+  revalidatePath("/groups");
+  revalidatePath(`/groups/${groupId}`);
+  redirect(`/groups/${groupId}`);
+}
+
+export async function createInviteAction(groupId: string) {
+  const invite = await createInvite(groupId);
+
+  revalidatePath(`/groups/${groupId}`);
+  redirect(invite.joinUrl);
+}
+
+export async function joinInviteAction(code: string) {
+  const group = await joinInvite(code);
+
+  revalidatePath("/groups");
+  redirect(`/groups/${group.id}`);
+}
+
+export async function createEventAction(formData: FormData) {
+  const groupId = text(formData, "groupId");
+  const event = await createEvent(groupId, {
+    name: text(formData, "name"),
+    description: optionalText(formData, "description"),
+    imageUrl: optionalText(formData, "imageUrl"),
+    pointsReward: positiveInt(formData, "pointsReward", 8)
+  });
+
+  revalidatePath("/events");
+  revalidatePath(`/groups/${event.groupId}`);
+  redirect(`/groups/${event.groupId}/settings`);
+}
+
+export async function updateEventAction(eventId: string, formData: FormData) {
+  const event = await updateEvent(eventId, {
+    name: text(formData, "name"),
+    description: optionalText(formData, "description"),
+    imageUrl: optionalText(formData, "imageUrl"),
+    pointsReward: positiveInt(formData, "pointsReward", 8),
+    isActive: formData.get("isActive") === "on"
+  });
+
+  revalidatePath("/events");
+  revalidatePath(`/groups/${event.groupId}`);
+  redirect(`/groups/${event.groupId}/settings`);
+}
+
+export async function deleteEventAction(eventId: string, groupId: string) {
+  await deleteEvent(eventId);
+
+  revalidatePath("/events");
+  revalidatePath(`/groups/${groupId}`);
+  redirect(`/groups/${groupId}/settings`);
+}
+
+export async function createCheckInAction(eventId: string, formData: FormData) {
+  await createCheckIn(eventId, {
+    imageUrl: text(formData, "imageUrl")
+  });
+
+  revalidatePath("/home");
+  revalidatePath("/checkins");
+  redirect("/home");
+}

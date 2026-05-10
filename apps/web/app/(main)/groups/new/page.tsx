@@ -1,6 +1,7 @@
 import { AppHeader } from "@/components/layout/AppHeader";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { TextArea, TextField } from "@/components/ui/TextField";
+import { createGroupAction } from "@/lib/actions";
 import { Camera, Globe2, Rocket } from "lucide-react";
 
 export default function NewGroupPage() {
@@ -11,23 +12,24 @@ export default function NewGroupPage() {
         <h1 className="screen-title">Forja tu Comunidad</h1>
         <p className="body-copy">Define el pulso de tu proximo grupo de exploracion urbana o aventura al aire libre.</p>
       </section>
-      <form className="form-card stack">
-        <button className="surface-card stack-tight" style={{ padding: 24, border: 0, color: "var(--on-surface)" }} type="button">
+      <form action={createGroupAction} className="form-card stack">
+        <div className="surface-card stack-tight" style={{ padding: 24, color: "var(--on-surface)" }}>
           <Camera color="var(--primary)" />
-          <strong>Subir foto de portada</strong>
-          <span className="body-copy">JPG o PNG panoramico</span>
-        </button>
-        <TextField label="Nombre del grupo" placeholder="Cumbres & Cafe" />
-        <TextArea label="Descripcion motivadora" placeholder="Que hace unica a esta crew?" />
+          <strong>Foto de portada</strong>
+          <span className="body-copy">Pega una URL publica temporal.</span>
+        </div>
+        <TextField label="URL de portada" name="imageUrl" placeholder="https://..." />
+        <TextField label="Nombre del grupo" name="name" placeholder="Cumbres & Cafe" required />
+        <TextArea label="Descripcion motivadora" name="description" placeholder="Que hace unica a esta crew?" />
         <div className="stats-grid">
           <span className="badge badge-secondary">
-            <Globe2 size={14} /> Publico
+            <Globe2 size={14} /> Privado MVP
           </span>
           <span className="badge badge-primary">Aventura</span>
         </div>
-        <ButtonLink href="/groups">
+        <Button>
           <Rocket size={18} /> Crear grupo
-        </ButtonLink>
+        </Button>
       </form>
     </div>
   );

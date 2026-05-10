@@ -1,11 +1,11 @@
 import { CrewCard } from "@/components/crew/CrewCard";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ButtonLink } from "@/components/ui/Button";
-import { crews } from "@/features/shared/mock-data";
+import { getCreatedGroups } from "@/lib/api";
 import { PlusCircle, TrendingUp } from "lucide-react";
 
-export default function EventsPage() {
-  const createdCrews = crews.filter((crew) => crew.role === "Creador" || crew.role === "Administrador");
+export default async function EventsPage() {
+  const createdCrews = await getCreatedGroups();
 
   return (
     <div className="stack">
@@ -24,9 +24,9 @@ export default function EventsPage() {
       </ButtonLink>
       <section className="surface-panel stack-tight" style={{ padding: 18 }}>
         <span className="badge badge-primary">
-          <TrendingUp size={14} /> Tu impacto digital
+          <TrendingUp size={14} /> Gestion real
         </span>
-        <p className="body-copy">Tus grupos han movilizado a mas de 2.400 personas este mes.</p>
+        <p className="body-copy">Los eventos creados aqui se guardan en la API local y aparecen en check-ins.</p>
       </section>
     </div>
   );

@@ -31,6 +31,48 @@ URLs por defecto:
 
 La API usa datos seed en memoria para que la demo arranque sin credenciales. Para cambiar de usuario demo en llamadas API, envia `X-User-Id` con uno de los ids definidos en `ATX.Infrastructure/DemoIds.cs`.
 
+Variables utiles:
+
+- `NEXT_PUBLIC_API_BASE_URL`: base URL publica de la API para el frontend.
+- `CORS_ALLOWED_ORIGINS`: lista separada por comas con orígenes exactos permitidos por la API.
+- `CORS_ALLOW_VERCEL_PREVIEWS=true`: permite orígenes `https://*.vercel.app` para previews web.
+
+Ejemplo local:
+
+```powershell
+$env:NEXT_PUBLIC_API_BASE_URL="http://127.0.0.1:5160/api"
+```
+
+## Preview remoto para movil
+
+Recomendacion actual:
+
+- `apps/web` en Vercel.
+- `apps/api` en Render como unica API staging compartida.
+
+### Frontend en Vercel
+
+1. Importa el repo en Vercel.
+2. Configura `apps/web` como `Root Directory`.
+3. Anade `NEXT_PUBLIC_API_BASE_URL=https://<tu-api-staging>/api`.
+4. Mantén previews automáticas por PR activadas.
+
+### API en Render
+
+La API incluye un `Dockerfile` en `apps/api/src/ATX.Api/Dockerfile`.
+
+Configuracion sugerida del servicio:
+
+- Runtime: `Docker`
+- Dockerfile path: `apps/api/src/ATX.Api/Dockerfile`
+- Health check path: `/`
+- Environment:
+  - `ASPNETCORE_ENVIRONMENT=Production`
+  - `CORS_ALLOWED_ORIGINS=https://<tu-web-estable>.vercel.app`
+  - `CORS_ALLOW_VERCEL_PREVIEWS=true`
+
+Cuando exista un dominio estable adicional, añádelo tambien a `CORS_ALLOWED_ORIGINS`.
+
 ## Supabase
 
 Aplica la migracion de `supabase/migrations/20260510190000_atx_mvp_schema.sql` sobre tu proyecto Supabase. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.

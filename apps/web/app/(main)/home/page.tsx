@@ -1,10 +1,12 @@
+import { FeedClient } from "@/components/feed/FeedClient";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ButtonLink } from "@/components/ui/Button";
-import { FeedClient } from "@/components/feed/FeedClient";
-import { feedCheckIns } from "@/features/shared/mock-data";
+import { getFeedCheckIns } from "@/lib/api";
 import { Plus } from "lucide-react";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const feedCheckIns = await getFeedCheckIns();
+
   return (
     <div className="stack">
       <AppHeader />

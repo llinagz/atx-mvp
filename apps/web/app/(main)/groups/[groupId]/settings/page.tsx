@@ -1,14 +1,17 @@
 import { EventCard } from "@/components/checkin/EventCard";
 import { AppHeader } from "@/components/layout/AppHeader";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { TextArea, TextField } from "@/components/ui/TextField";
-import { events, findCrew } from "@/features/shared/mock-data";
+import { updateGroupAction } from "@/lib/actions";
+import { getGroup } from "@/lib/api";
 import { Camera, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 
 export default async function GroupSettingsPage({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
-  const crew = findCrew(groupId);
-  const crewEvents = events.filter((event) => event.crewId === crew.id);
+  const detail = await getGroup(groupId);
+  const crew = detail.group;
+  const saveAction = updateGroupAction.bind(null, crew.id);
 
   return (
     <div className="stack">
@@ -17,37 +20,39 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
         <h1 className="screen-title">Configurar Crew</h1>
         <p className="body-copy">Gestiona identidad, portada y eventos asociados.</p>
       </section>
-      <form className="form-card stack">
-        <button className="surface-card stack-tight" style={{ padding: 22, border: 0, color: "var(--on-surface)" }} type="button">
+      <form action={saveAction} className="form-card stack">
+        <div className="surface-card stack-tight" style={{ padding: 22, color: "var(--on-surface)" }}>
           <Camera color="var(--primary)" />
           <strong>Cambiar portada</strong>
-        </button>
-        <TextField label="Nombre del grupo" defaultValue={crew.name} />
-        <TextArea label="Descripcion" defaultValue={crew.description} />
+          <p className="body-copy">Pega una URL publica mientras Storage llega en otra rama.</p>
+        </div>
+        <TextField label="URL de portada" name="imageUrl" defaultValue={crew.imageUrl ?? ""} />
+        <TextField label="Nombre del grupo" name="name" defaultValue={crew.name} required />
+        <TextArea label="Descripcion" name="description" defaultValue={crew.description ?? ""} />
         <div className="stats-grid">
           <div className="stat-card">
-            <span className="stat-value">{crew.members}</span>
+            <span className="stat-value">{crew.memberCount}</span>
             <span className="body-copy">Miembros</span>
           </div>
           <div className="stat-card">
-            <span className="stat-value">{crew.activeEvents}</span>
+            <span className="stat-value">{crew.activeEventCount}</span>
             <span className="body-copy">Eventos</span>
           </div>
         </div>
-        <ButtonLink href={`/groups/${crew.id}`}>Guardar cambios</ButtonLink>
+        <Button>Guardar cambios</Button>
       </form>
       <section className="stack">
         <div className="between">
           <h2 className="section-title">Eventos gestionados</h2>
-          <ButtonLink href="/events/new" variant="ghost">
+          <Link className="btn btn-ghost" href={`/events/new?groupId=${crew.id}`}>
             <Plus size={16} /> Crear
-          </ButtonLink>
+          </Link>
         </div>
-        {crewEvents.map((event) => (
+        {detail.activeEvents.map((event) => (
           <EventCard event={event} href={`/events/${event.id}/edit`} key={event.id} />
         ))}
       </section>
-      <button className="btn btn-secondary" style={{ color: "var(--danger)" }} type="button">
+      <button className="btn btn-secondary" style={{ color: "var(--danger)" }} type="button" disabled>
         <Trash2 size={18} /> Eliminar grupo permanente
       </button>
     </div>

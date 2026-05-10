@@ -1,0 +1,74 @@
+# ATX Mobile Preview Deployment
+
+Objetivo: probar el MVP desde movil con previews web por PR sin mover todavia la persistencia a Supabase real.
+
+## Topologia recomendada
+
+- Frontend `apps/web` desplegado en Vercel.
+- Backend `apps/api` desplegado en Render.
+- Todas las previews web apuntan a una API staging compartida.
+
+## Vercel
+
+Configura un proyecto nuevo con estos valores:
+
+- Repository: `llinagz/atx-mvp`
+- Root Directory: `apps/web`
+- Framework: `Next.js`
+- Install Command: default
+- Build Command: default
+
+Variables de entorno minimas:
+
+- `NEXT_PUBLIC_API_BASE_URL=https://<render-service>.onrender.com/api`
+
+Variables opcionales para futuros flujos remotos de auth:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+Resultado esperado:
+
+- Cada PR genera una preview `https://<branch-or-pr>.vercel.app`
+- La preview consume la API staging publica
+
+## Render
+
+Crear un Web Service con:
+
+- Source repository: `llinagz/atx-mvp`
+- Branch: `main` para staging compartida
+- Runtime: `Docker`
+- Dockerfile path: `apps/api/src/ATX.Api/Dockerfile`
+- Health check path: `/`
+
+Variables de entorno minimas:
+
+- `ASPNETCORE_ENVIRONMENT=Production`
+- `CORS_ALLOW_VERCEL_PREVIEWS=true`
+
+Variables de entorno recomendadas:
+
+- `CORS_ALLOWED_ORIGINS=https://<tu-web-estable>.vercel.app`
+
+Notas:
+
+- El backend sigue funcionando con datos demo en memoria.
+- Si se usa un dominio custom o una URL estable de Vercel, añadirla a `CORS_ALLOWED_ORIGINS`.
+- `CORS_ALLOW_VERCEL_PREVIEWS=true` abre acceso a previews `https://*.vercel.app`.
+
+## Flujo diario
+
+1. Crear rama de funcionalidad.
+2. Implementar y pushear.
+3. Abrir PR a `main`.
+4. Vercel genera preview web.
+5. Revisar la URL en escritorio y movil.
+6. Merge a `main` cuando la preview este bien.
+
+## Verificacion
+
+- La preview carga `/home`, `/groups`, `/checkins` y `/profile`.
+- La web puede leer y escribir contra la API staging.
+- No hay errores CORS.
+- No hay referencias a `127.0.0.1` en la preview remota.
