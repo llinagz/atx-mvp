@@ -1,6 +1,6 @@
 "use client";
 
-import { castValidation, type CheckInDto } from "@/lib/api";
+import { castValidation, fallbackImage, type CheckInDto } from "@/lib/api";
 import { Check, ThumbsDown } from "lucide-react";
 import { useState } from "react";
 
@@ -54,7 +54,14 @@ export function FeedClient({ initialItems }: { initialItems: CheckInDto[] }) {
             <span className="badge badge-primary">+{item.positiveVotes}</span>
           </div>
           <div className="media-card" style={{ height: 176, minHeight: 176 }}>
-            <img src={item.imageUrl} alt={`Check-in de ${item.username}`} />
+            <img
+              src={item.imageUrl || fallbackImage(item.id)}
+              alt={`Check-in de ${item.username}`}
+              onError={(event) => {
+                event.currentTarget.onerror = null;
+                event.currentTarget.src = fallbackImage(item.id);
+              }}
+            />
             <div className="media-content">
               <span className="badge">{item.status === "Pending" ? "Pendiente de crew" : item.status}</span>
             </div>
