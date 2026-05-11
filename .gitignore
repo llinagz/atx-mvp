@@ -7,6 +7,7 @@ obj/
 *.suo
 .env
 .env.local
+.codex/
 apps/web/.env.local
 apps/web/.next/
 apps/web/node_modules/
