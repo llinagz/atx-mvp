@@ -85,7 +85,7 @@ internal sealed class InMemoryGroupRepository : IGroupRepository
         {
             if (store.Members.Any(existing => existing.GroupId == member.GroupId && existing.UserId == member.UserId))
             {
-                throw new AtxException(AtxErrorKind.Conflict, "member.exists", "User is already a member of this crew.");
+                throw new AtxException(AtxErrorKind.Conflict, "member.exists", "User is already a member of this group.");
             }
 
             store.Members.Add(member);

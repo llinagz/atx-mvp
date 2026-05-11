@@ -20,7 +20,7 @@ export default function NewGroupPage() {
         </div>
         <TextField label="URL de portada" name="imageUrl" placeholder="https://..." />
         <TextField label="Nombre del grupo" name="name" placeholder="Cumbres & Cafe" required />
-        <TextArea label="Descripcion motivadora" name="description" placeholder="Que hace unica a esta crew?" />
+        <TextArea label="Descripcion motivadora" name="description" placeholder="Que hace unico a este grupo?" />
         <div className="stats-grid">
           <span className="badge badge-secondary">
             <Globe2 size={14} /> Privado MVP

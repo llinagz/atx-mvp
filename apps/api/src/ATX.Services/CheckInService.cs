@@ -67,7 +67,7 @@ internal sealed class CheckInService : ICheckInService
         }
 
         _ = await groups.GetMemberAsync(atxEvent.GroupId, currentUser.UserId, cancellationToken)
-            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this crew.");
+            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
 
         var checkIn = new CheckIn
         {
@@ -112,7 +112,7 @@ internal sealed class CheckInService : ICheckInService
         }
 
         _ = await groups.GetMemberAsync(checkIn.GroupId, currentUser.UserId, cancellationToken)
-            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this crew.");
+            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
 
         var existingVotes = await checkIns.GetVotesAsync(checkInId, cancellationToken);
         if (existingVotes.Any(vote => vote.ValidatorId == currentUser.UserId))

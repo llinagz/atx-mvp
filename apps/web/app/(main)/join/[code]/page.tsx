@@ -14,8 +14,8 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
         <span className="badge badge-primary" style={{ marginInline: "auto" }}>
           Invitacion ATX
         </span>
-        <h1 className="screen-title">Unete a la crew</h1>
-        <p className="body-copy">Codigo {code}. Al aceptar, la API local unira tu usuario demo si aun no pertenece a la crew.</p>
+        <h1 className="screen-title">Unete al grupo</h1>
+        <p className="body-copy">Codigo {code}. Al aceptar, la API local unira tu usuario demo si aun no pertenece al grupo.</p>
         <form action={acceptAction}>
           <Button style={{ width: "100%" }}>
             <Users size={18} /> Aceptar invitacion

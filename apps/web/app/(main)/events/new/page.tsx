@@ -25,7 +25,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
             <span className="body-copy">Pega una URL publica temporal.</span>
           </div>
           <div className="field">
-            <label htmlFor="groupId">Crew</label>
+            <label htmlFor="groupId">Grupo</label>
             <select className="input" id="groupId" name="groupId" defaultValue={selectedGroupId} required>
               {groups.map((group) => (
                 <option key={group.id} value={group.id}>
@@ -50,7 +50,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
         </form>
       ) : (
         <section className="surface-panel stack-tight" style={{ padding: 18 }}>
-          <h2 className="section-title">Primero crea una crew</h2>
+          <h2 className="section-title">Primero crea un grupo</h2>
           <p className="body-copy">Solo los creadores o administradores pueden publicar eventos.</p>
         </section>
       )}

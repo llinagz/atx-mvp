@@ -11,7 +11,7 @@ export default async function GroupsPage() {
     <div className="stack">
       <AppHeader />
       <section className="stack-tight">
-        <h1 className="screen-title">Explora tus Crews</h1>
+        <h1 className="screen-title">Explora tus grupos</h1>
         <p className="body-copy">Conecta con la ciudad y la naturaleza desde tus grupos privados.</p>
       </section>
 
@@ -22,7 +22,7 @@ export default async function GroupsPage() {
         <h2 className="section-title">Lidera tu propia comunidad</h2>
         <p className="body-copy">Organiza rutas urbanas, escapadas a la montana o noches memorables.</p>
         <ButtonLink href="/groups/new">
-          <PlusCircle size={18} /> Crear nueva Crew
+          <PlusCircle size={18} /> Crear nuevo grupo
         </ButtonLink>
       </section>
 

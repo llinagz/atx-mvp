@@ -10,7 +10,7 @@ export function EventCard({ event, href }: { event: EventDto; href?: string }) {
         <div className="media-content stack-tight">
           <span className="badge badge-secondary">{event.groupName}</span>
           <h2 className="section-title">{event.name}</h2>
-          <p className="body-copy">{event.description ?? "Experiencia activa de la crew."}</p>
+          <p className="body-copy">{event.description ?? "Experiencia activa del grupo."}</p>
         </div>
       </div>
       <div className="between" style={{ paddingInline: 4 }}>

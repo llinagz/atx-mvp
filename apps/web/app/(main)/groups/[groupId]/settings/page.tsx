@@ -17,7 +17,7 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
     <div className="stack">
       <AppHeader backHref={`/groups/${crew.id}`} />
       <section className="stack-tight">
-        <h1 className="screen-title">Configurar Crew</h1>
+        <h1 className="screen-title">Configurar grupo</h1>
         <p className="body-copy">Gestiona identidad, portada y eventos asociados.</p>
       </section>
       <form action={saveAction} className="form-card stack">

@@ -29,7 +29,7 @@ export default async function ProfilePage() {
           <div className="stat-card">
             <Star color="var(--secondary)" />
             <span className="stat-value">{crews.length}</span>
-            <span className="body-copy">Crews activas</span>
+            <span className="body-copy">Grupos activos</span>
           </div>
         </div>
       </section>

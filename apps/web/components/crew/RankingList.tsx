@@ -5,7 +5,7 @@ export function RankingList({ members }: { members: GroupMemberDto[] }) {
   return (
     <section className="surface-panel stack" style={{ padding: 18 }}>
       <div className="between">
-        <h2 className="section-title">Ranking del Crew</h2>
+        <h2 className="section-title">Ranking del grupo</h2>
         <span className="badge badge-primary">
           <Medal size={15} /> Elite
         </span>

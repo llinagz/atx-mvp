@@ -16,7 +16,7 @@ export default async function HomePage() {
           <br />
           <span style={{ color: "var(--primary)" }}>cuenta.</span>
         </h1>
-        <p className="body-copy">Feed de actividad para validar experiencias reales de tus crews.</p>
+        <p className="body-copy">Feed de actividad para validar experiencias reales de tus grupos.</p>
       </section>
       <FeedClient initialItems={feedCheckIns} />
       <ButtonLink href="/checkins" className="fab" aria-label="Nuevo check-in">
