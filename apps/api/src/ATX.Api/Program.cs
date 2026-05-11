@@ -22,7 +22,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddAtxInfrastructure();
+builder.Services.AddAtxInfrastructure(builder.Configuration);
 builder.Services.AddAtxServices();
 
 var app = builder.Build();

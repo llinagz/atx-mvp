@@ -34,7 +34,7 @@ La app web usa datos demo/mock para que la experiencia visual sea navegable desd
   - `ATX.Infrastructure`: persistencia demo, clock y current user context.
   - `ATX.Api`: controllers, CORS, middleware y composition root.
 - Auth objetivo: Supabase Auth para email/password y Google. La API .NET validara JWT de Supabase cuando se conecte persistencia real.
-- Persistencia objetivo: Supabase Postgres + Storage. En el estado actual, la migracion esta preparada y la demo local funciona in-memory.
+- Persistencia: Supabase Postgres via Npgsql cuando el backend recibe `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`; in-memory sigue como fallback local sin credenciales.
 - Validacion de check-ins: cualquier miembro del grupo excepto el autor puede votar.
 - Resolucion de check-ins: se aprueba con minimo 2 votos positivos y mayoria positiva; se rechaza con minimo 2 votos negativos y mayoria negativa; expira a las 24h.
 - Grupos pequenos: se mantiene minimo de 2 votos, por lo que hacen falta al menos 3 miembros para resolver check-ins.
@@ -119,10 +119,9 @@ Nota: `npm install` reporto 2 vulnerabilidades moderadas. No se ejecuto `npm aud
 
 ## Proximos pasos recomendados
 
-1. Conectar Supabase real:
-   - Aplicar la migracion SQL.
-   - Crear buckets Storage.
-   - Sustituir repositorios in-memory por implementaciones Npgsql/Dapper.
+1. Completar integracion Supabase:
+   - Configurar `SUPABASE_DB_CONNECTION_STRING` en local/Render.
+   - Crear o revisar buckets Storage.
    - Validar JWT de Supabase en API.
 
 2. Conectar frontend a API:

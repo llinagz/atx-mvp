@@ -29,12 +29,14 @@ URLs por defecto:
 - API: `http://localhost:5160`
 - Web: `http://127.0.0.1:3000`
 
-La API usa datos seed en memoria para que la demo arranque sin credenciales. Para cambiar de usuario demo en llamadas API, envia `X-User-Id` con uno de los ids definidos en `ATX.Infrastructure/DemoIds.cs`.
+La API usa datos seed en memoria si no hay cadena Postgres configurada. Si defines `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`, el backend usa Supabase Postgres para los datos de negocio. Para cambiar de usuario demo en llamadas API mientras no haya JWT real, envia `X-User-Id` con uno de los ids definidos en `ATX.Infrastructure/DemoIds.cs`.
 
 Variables utiles:
 
 - `NEXT_PUBLIC_API_BASE_URL`: base URL publica de la API para el frontend.
 - `NEXT_PUBLIC_ATX_DEMO_USER_ID`: user demo del frontend mientras no haya auth real.
+- `SUPABASE_DB_CONNECTION_STRING`: connection string Postgres privada del backend para Supabase.
+- `DATABASE_URL`: alternativa compatible con hosts como Render.
 - `CORS_ALLOWED_ORIGINS`: lista separada por comas con orígenes exactos permitidos por la API.
 - `CORS_ALLOW_VERCEL_PREVIEWS=true`: permite orígenes `https://*.vercel.app` para previews web.
 
@@ -83,3 +85,14 @@ La configuracion versionada de la API permite localhost y previews `https://*.ve
 ## Supabase
 
 Aplica la migracion de `supabase/migrations/20260510190000_atx_mvp_schema.sql` sobre tu proyecto Supabase. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
+
+Para entornos de desarrollo/staging, `supabase/seed.sql` crea usuarios y datos demo. `supabase/backend-role.sql` documenta el rol privado recomendado para la API: un login `atx_backend` con permisos limitados a tablas ATX. Sustituye el placeholder de password antes de ejecutarlo y no lo commits.
+
+Para conectar la API a Supabase, configura en el entorno del backend una cadena Postgres privada:
+
+```powershell
+$env:SUPABASE_DB_CONNECTION_STRING="Host=...;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=...;SSL Mode=Require;Trust Server Certificate=true"
+dotnet run --project apps/api/src/ATX.Api/ATX.Api.csproj
+```
+
+En Supabase, usa la cadena de `Connect` del dashboard. Para un backend persistente en Render o un contenedor de larga vida, la documentacion actual de Supabase recomienda direct connection si el entorno soporta IPv6, o Supavisor session pooler si necesitas IPv4. Transaction pooler es para entornos serverless y no soporta prepared statements.
