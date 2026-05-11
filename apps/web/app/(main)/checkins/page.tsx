@@ -14,7 +14,7 @@ export default async function CheckInsPage() {
     imageUrl: event.imageUrl,
     pointsReward: event.pointsReward,
     isActive: true,
-    createdAt: new Date().toISOString()
+    createdAt: ""
   }));
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { castValidation, fallbackImage, type CheckInDto } from "@/lib/api";
+import { castValidation, fallbackImage, formatShortDateTime, type CheckInDto } from "@/lib/api";
 import { Check, ThumbsDown } from "lucide-react";
 import { useState } from "react";
 
@@ -43,12 +43,7 @@ export function FeedClient({ initialItems }: { initialItems: CheckInDto[] }) {
               <h2 className="section-title">{item.username}</h2>
               <p className="body-copy">
                 {item.eventName} -{" "}
-                {new Date(item.createdAt).toLocaleString("es-ES", {
-                  day: "2-digit",
-                  month: "short",
-                  hour: "2-digit",
-                  minute: "2-digit"
-                })}
+                {formatShortDateTime(item.createdAt)}
               </p>
             </div>
             <span className="badge badge-primary">+{item.positiveVotes}</span>
