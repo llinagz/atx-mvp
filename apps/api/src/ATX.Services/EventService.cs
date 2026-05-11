@@ -103,17 +103,17 @@ internal sealed class EventService : IEventService
     private async Task RequireMembershipAsync(Guid groupId, CancellationToken cancellationToken)
     {
         _ = await groups.GetMemberAsync(groupId, currentUser.UserId, cancellationToken)
-            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this crew.");
+            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
     }
 
     private async Task RequireAdminAsync(Guid groupId, CancellationToken cancellationToken)
     {
         var member = await groups.GetMemberAsync(groupId, currentUser.UserId, cancellationToken)
-            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this crew.");
+            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
 
         if (!DtoMapper.IsAdmin(member))
         {
-            throw new AtxException(AtxErrorKind.Forbidden, "group.not_admin", "Only crew admins can perform this action.");
+            throw new AtxException(AtxErrorKind.Forbidden, "group.not_admin", "Only group admins can perform this action.");
         }
     }
 

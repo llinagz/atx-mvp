@@ -202,7 +202,7 @@ internal sealed class GroupService : IGroupService
     private async Task<GroupMember> RequireMembershipAsync(Guid groupId, Guid userId, CancellationToken cancellationToken)
     {
         return await groups.GetMemberAsync(groupId, userId, cancellationToken)
-            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this crew.");
+            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
     }
 
     private async Task<GroupMember> RequireAdminAsync(Guid groupId, CancellationToken cancellationToken)
@@ -210,7 +210,7 @@ internal sealed class GroupService : IGroupService
         var member = await RequireMembershipAsync(groupId, currentUser.UserId, cancellationToken);
         if (!DtoMapper.IsAdmin(member))
         {
-            throw new AtxException(AtxErrorKind.Forbidden, "group.not_admin", "Only crew admins can perform this action.");
+            throw new AtxException(AtxErrorKind.Forbidden, "group.not_admin", "Only group admins can perform this action.");
         }
 
         return member;

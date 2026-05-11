@@ -2,15 +2,15 @@
 
 ## Que es ATX
 
-ATX es una red social gamificada de experiencias reales. El producto convierte planes fuera de casa en un juego privado entre crews: grupos de amigos que crean eventos, hacen check-ins con foto, validan experiencias de otros miembros y compiten por puntos y ranking.
+ATX es una red social gamificada de experiencias reales. El producto convierte planes fuera de casa en un juego privado entre grupos de amigos que crean eventos, hacen check-ins con foto, validan experiencias de otros miembros y compiten por puntos y ranking.
 
 El MVP no busca ser una red social publica generalista. El foco es demostrar el core:
 
-- Crews privadas.
+- Grupos privados.
 - Eventos creados por administradores.
 - Check-ins con fotografia.
-- Validacion social por miembros de la crew.
-- Puntos y ranking por crew.
+- Validacion social por miembros del grupo.
+- Puntos y ranking por grupo.
 
 ## Estado actual del repo
 
@@ -26,7 +26,7 @@ La app web usa datos demo/mock para que la experiencia visual sea navegable desd
 ## Decisiones tomadas
 
 - Frontend: Next.js App Router, React, TypeScript, Tailwind y PWA online-first.
-- Estetica: sistema visual "Kinetic Horizon" inspirado en Google Stitch, con dark mode tonal, Solar Orange, Cyber Blue, Golden Hour, bottom nav fija y lenguaje de producto "Crew".
+- Estetica: sistema visual "Kinetic Horizon" inspirado en Google Stitch, con dark mode tonal, Solar Orange, Cyber Blue, Golden Hour, bottom nav fija y lenguaje de producto "Grupos".
 - Backend: ASP.NET Core con Controllers clasicos y Clean Architecture pragmatica:
   - `ATX.Domain`: entidades, enums, errores y reglas puras.
   - `ATX.Application`: DTOs, requests, puertos y contratos.
@@ -35,7 +35,7 @@ La app web usa datos demo/mock para que la experiencia visual sea navegable desd
   - `ATX.Api`: controllers, CORS, middleware y composition root.
 - Auth objetivo: Supabase Auth para email/password y Google. La API .NET validara JWT de Supabase cuando se conecte persistencia real.
 - Persistencia objetivo: Supabase Postgres + Storage. En el estado actual, la migracion esta preparada y la demo local funciona in-memory.
-- Validacion de check-ins: cualquier miembro de la crew excepto el autor puede votar.
+- Validacion de check-ins: cualquier miembro del grupo excepto el autor puede votar.
 - Resolucion de check-ins: se aprueba con minimo 2 votos positivos y mayoria positiva; se rechaza con minimo 2 votos negativos y mayoria negativa; expira a las 24h.
 - Grupos pequenos: se mantiene minimo de 2 votos, por lo que hacen falta al menos 3 miembros para resolver check-ins.
 - Extras visuales de Stitch como QR, rachas, badges, visibilidad publica o prioridad de evento son visual-only en MVP.
@@ -131,7 +131,7 @@ Nota: `npm install` reporto 2 vulnerabilidades moderadas. No se ejecuto `npm aud
    - Propagar access token a la API.
 
 3. Completar flujos interactivos:
-   - Crear crew real.
+   - Crear grupo real.
    - Crear/editar evento real.
    - Subir imagen de check-in a Storage.
    - Votar check-ins desde feed.

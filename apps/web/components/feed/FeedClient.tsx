@@ -58,7 +58,7 @@ export function FeedClient({ initialItems }: { initialItems: CheckInDto[] }) {
               }}
             />
             <div className="media-content">
-              <span className="badge">{item.status === "Pending" ? "Pendiente de crew" : item.status}</span>
+              <span className="badge">{item.status === "Pending" ? "Pendiente del grupo" : item.status}</span>
             </div>
           </div>
           <div className="stats-grid">

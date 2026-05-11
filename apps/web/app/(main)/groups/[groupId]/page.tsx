@@ -20,7 +20,7 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ gr
         <div className="media-content stack-tight">
           <span className="badge badge-primary">Nivel Elite</span>
           <h1 className="screen-title">{crew.name}</h1>
-          <p className="body-copy">{crew.description ?? "Crew privada ATX."}</p>
+          <p className="body-copy">{crew.description ?? "Grupo privado ATX."}</p>
         </div>
       </section>
       <div className="stats-grid">
@@ -45,7 +45,7 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ gr
       </section>
       <section className="surface-panel stack" style={{ padding: 18 }}>
         <div className="between">
-          <h2 className="section-title">Miembros del Crew</h2>
+          <h2 className="section-title">Miembros del grupo</h2>
           <span className="badge">
             <Users size={14} /> {crew.memberCount}
           </span>

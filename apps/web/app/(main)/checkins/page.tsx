@@ -26,13 +26,13 @@ export default async function CheckInsPage() {
           <br />
           <span style={{ color: "var(--secondary)" }}>Presencia</span>
         </h1>
-        <p className="body-copy">Confirma tu asistencia a eventos activos de tus crews.</p>
+        <p className="body-copy">Confirma tu asistencia a eventos activos de tus grupos.</p>
       </section>
       <section className="surface-panel stack" style={{ padding: 18 }}>
         <span className="badge badge-secondary">
           <Info size={14} /> Regla MVP
         </span>
-        <p className="body-copy">Los check-ins necesitan al menos 2 votos de miembros de la crew. En grupos pequenos hacen falta 3 miembros para resolver.</p>
+        <p className="body-copy">Los check-ins necesitan al menos 2 votos de miembros del grupo. En grupos pequenos hacen falta 3 miembros para resolver.</p>
       </section>
       {events.map((event) => (
         <EventCard event={event} key={event.id} />

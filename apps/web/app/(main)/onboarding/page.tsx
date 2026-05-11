@@ -10,7 +10,7 @@ export default function OnboardingPage() {
         <span className="badge badge-primary" style={{ marginInline: "auto" }}>
           Live Adventure
         </span>
-        <h1 className="hero-title">Aun no tienes ninguna crew!</h1>
+        <h1 className="hero-title">Aun no tienes ningun grupo!</h1>
         <p className="body-copy">Crea tu primer grupo para empezar a sumar puntos y vivir experiencias increibles.</p>
         <ButtonLink href="/groups/new">
           <Group size={18} /> Crear mi primer grupo
@@ -34,7 +34,7 @@ export default function OnboardingPage() {
         </div>
         <div className="stat-card">
           <Group color="var(--primary)" />
-          <strong>Crews</strong>
+          <strong>Grupos</strong>
         </div>
       </div>
     </div>
