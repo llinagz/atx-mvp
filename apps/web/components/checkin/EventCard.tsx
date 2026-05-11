@@ -3,6 +3,8 @@ import { Calendar, Camera, Circle } from "lucide-react";
 import Link from "next/link";
 
 export function EventCard({ event, href }: { event: EventDto; href?: string }) {
+  const createdAt = formatShortDate(event.createdAt);
+
   return (
     <Link href={href ?? `/checkins/${event.id}`} className="surface-panel stack" style={{ padding: 14 }}>
       <div className="media-card">
@@ -14,9 +16,13 @@ export function EventCard({ event, href }: { event: EventDto; href?: string }) {
         </div>
       </div>
       <div className="between" style={{ paddingInline: 4 }}>
-        <span className="badge">
-          <Calendar size={14} /> {formatShortDate(event.createdAt)}
-        </span>
+        {createdAt ? (
+          <span className="badge">
+            <Calendar size={14} /> {createdAt}
+          </span>
+        ) : (
+          <span aria-hidden="true" />
+        )}
         <span className="badge badge-primary">+{event.pointsReward}</span>
       </div>
       <div className="between" style={{ paddingInline: 4 }}>

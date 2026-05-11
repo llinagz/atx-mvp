@@ -213,8 +213,30 @@ export function isAdminRole(role: MemberRole) {
   return role === "Creator" || role === "Administrator";
 }
 
-export function formatShortDate(value: string) {
-  return new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "short" }).format(new Date(value));
+const dateFormatter = new Intl.DateTimeFormat("es-ES", {
+  day: "2-digit",
+  month: "short",
+  timeZone: "UTC"
+});
+
+const dateTimeFormatter = new Intl.DateTimeFormat("es-ES", {
+  day: "2-digit",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC"
+});
+
+export function formatShortDate(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  return dateFormatter.format(new Date(value));
+}
+
+export function formatShortDateTime(value: string) {
+  return dateTimeFormatter.format(new Date(value));
 }
 
 export function fallbackImage(seed: string) {
