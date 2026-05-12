@@ -1,10 +1,13 @@
 using ATX.Application.Requests;
+using ATX.Application.Abstractions;
+using ATX.Application.Repositories;
 using ATX.Application.Services;
 using ATX.Domain.Common;
 using ATX.Domain.Entities;
 using ATX.Domain.Enums;
 using ATX.Domain.Services;
 using ATX.Infrastructure;
+using ATX.Infrastructure.Persistence;
 using ATX.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -113,7 +116,14 @@ static ServiceProvider BuildProvider()
 {
     var services = new ServiceCollection();
     services.AddLogging();
-    services.AddAtxInfrastructure();
+    services.AddHttpContextAccessor();
+    services.AddSingleton<IClock, SystemClock>();
+    services.AddScoped<ICurrentUserContext, DemoCurrentUserContext>();
+    services.AddSingleton<InMemoryAtxStore>();
+    services.AddScoped<IProfileRepository, InMemoryProfileRepository>();
+    services.AddScoped<IGroupRepository, InMemoryGroupRepository>();
+    services.AddScoped<IEventRepository, InMemoryEventRepository>();
+    services.AddScoped<ICheckInRepository, InMemoryCheckInRepository>();
     services.AddAtxServices();
     return services.BuildServiceProvider();
 }

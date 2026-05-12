@@ -1,6 +1,6 @@
 # ATX Mobile Preview Deployment
 
-Objetivo: probar el MVP desde movil con previews web por PR sin mover todavia la persistencia a Supabase real.
+Objetivo: probar el MVP desde movil con previews web por PR usando Supabase Postgres como persistencia compartida.
 
 ## Topologia recomendada
 
@@ -50,6 +50,7 @@ Crear un Web Service con:
 Variables de entorno minimas:
 
 - `ASPNETCORE_ENVIRONMENT=Production`
+- `SUPABASE_DB_CONNECTION_STRING=<cadena Postgres privada de Supabase>`
 - La configuracion versionada ya permite previews `https://*.vercel.app`
 
 Variables de entorno recomendadas:
@@ -59,7 +60,7 @@ Variables de entorno recomendadas:
 
 Notas:
 
-- El backend sigue funcionando con datos demo en memoria.
+- El backend no arranca sin `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`.
 - Si se usa un dominio custom o una URL estable de Vercel, añadirla a `CORS_ALLOWED_ORIGINS`.
 - `CORS_ALLOW_VERCEL_PREVIEWS=true` abre acceso a previews `https://*.vercel.app` cuando se gestiona por variable de entorno.
 

@@ -1,6 +1,5 @@
 using ATX.Application.Abstractions;
 using ATX.Application.Repositories;
-using ATX.Infrastructure.Persistence;
 using ATX.Infrastructure.Persistence.Postgres;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,15 +18,11 @@ public static class DependencyInjection
         var postgresConnectionString = GetPostgresConnectionString(configuration);
         if (string.IsNullOrWhiteSpace(postgresConnectionString))
         {
-            services.AddSingleton<InMemoryAtxStore>();
-            services.AddScoped<IProfileRepository, InMemoryProfileRepository>();
-            services.AddScoped<IGroupRepository, InMemoryGroupRepository>();
-            services.AddScoped<IEventRepository, InMemoryEventRepository>();
-            services.AddScoped<ICheckInRepository, InMemoryCheckInRepository>();
-            return services;
+            throw new InvalidOperationException(
+                "Supabase Postgres is required. Configure SUPABASE_DB_CONNECTION_STRING, DATABASE_URL, or ConnectionStrings:AtxPostgres before starting the API.");
         }
 
-        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(postgresConnectionString).Build());
+        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(NormalizePostgresConnectionString(postgresConnectionString)).Build());
         services.AddScoped<IProfileRepository, PostgresProfileRepository>();
         services.AddScoped<IGroupRepository, PostgresGroupRepository>();
         services.AddScoped<IEventRepository, PostgresEventRepository>();
@@ -41,5 +36,37 @@ public static class DependencyInjection
         return Environment.GetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING")
             ?? Environment.GetEnvironmentVariable("DATABASE_URL")
             ?? configuration?.GetConnectionString("AtxPostgres");
+    }
+
+    private static string NormalizePostgresConnectionString(string connectionString)
+    {
+        if (!connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+            && !connectionString.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        {
+            return connectionString;
+        }
+
+        var uri = new Uri(connectionString);
+        var credentials = uri.UserInfo.Split(':', 2);
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.Port,
+            Database = uri.AbsolutePath.TrimStart('/'),
+            Username = Uri.UnescapeDataString(credentials[0]),
+            Password = credentials.Length > 1 ? Uri.UnescapeDataString(credentials[1]) : string.Empty,
+            SslMode = SslMode.Require
+        };
+
+        foreach (var parameter in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = parameter.Split('=', 2);
+            if (parts.Length == 2)
+            {
+                builder[Uri.UnescapeDataString(parts[0])] = Uri.UnescapeDataString(parts[1]);
+            }
+        }
+
+        return builder.ConnectionString;
     }
 }
