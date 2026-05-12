@@ -15,7 +15,7 @@ export default async function ProfilePage() {
           alt={me.fullName ?? me.username}
           style={{ width: 104, height: 104, borderRadius: 32, objectFit: "cover", boxShadow: "var(--shadow-soft)" }}
         />
-        <span className="badge badge-primary">Demo API</span>
+        <span className="badge badge-primary">Supabase Auth</span>
         <div>
           <h1 className="section-title">{me.fullName ?? me.username}</h1>
           <p className="body-copy">@{me.username} - {me.city ?? "Sin ciudad"}</p>

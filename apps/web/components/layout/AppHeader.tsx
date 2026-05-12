@@ -1,4 +1,5 @@
-import { Bell, ChevronLeft, Settings } from "lucide-react";
+import { logoutAction } from "@/lib/auth-actions";
+import { Bell, ChevronLeft, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 
 export function AppHeader({
@@ -31,6 +32,11 @@ export function AppHeader({
         <button className="icon-button" aria-label="Notificaciones" type="button">
           <Bell size={20} />
         </button>
+        <form action={logoutAction}>
+          <button className="icon-button" aria-label="Cerrar sesion" type="submit">
+            <LogOut size={20} />
+          </button>
+        </form>
       </div>
     </header>
   );

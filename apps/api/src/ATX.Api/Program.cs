@@ -1,13 +1,54 @@
 using System.Text.Json.Serialization;
+using ATX.Api.Auth;
 using ATX.Api.Middleware;
 using ATX.Infrastructure;
 using ATX.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var supabaseAuth = SupabaseAuthOptions.FromConfiguration(builder.Configuration);
+var signingKeyResolver = new SupabaseJwksSigningKeyResolver(supabaseAuth.JwksUrl);
+
 builder.Services
-    .AddControllers()
+    .AddControllers(options => options.Filters.Add(new AuthorizeFilter()))
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = supabaseAuth.Issuer,
+            ValidateAudience = true,
+            ValidAudience = supabaseAuth.Audience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            RequireSignedTokens = true,
+            RequireExpirationTime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+            IssuerSigningKeyResolver = (_, securityToken, kid, _) =>
+            {
+                var tokenKid = kid;
+                if (string.IsNullOrWhiteSpace(tokenKid) && securityToken is Microsoft.IdentityModel.JsonWebTokens.JsonWebToken jsonWebToken)
+                {
+                    tokenKid = jsonWebToken.Kid;
+                }
+
+                return signingKeyResolver.Resolve(tokenKid);
+            }
+        };
+    });
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build());
 
 var corsSettings = CorsSettings.FromConfiguration(builder.Configuration, builder.Environment);
 
@@ -29,8 +70,11 @@ var app = builder.Build();
 
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseCors("web");
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/", () => Results.Ok(new { name = "ATX API", status = "ready", persistence = "postgres" }));
+app.MapGet("/", () => Results.Ok(new { name = "ATX API", status = "ready", persistence = "postgres" }))
+    .AllowAnonymous();
 
 app.Run();
 

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using ATX.Application.Requests;
 using ATX.Application.Abstractions;
 using ATX.Application.Repositories;
@@ -11,9 +12,13 @@ using ATX.Infrastructure.Persistence;
 using ATX.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 var tests = new List<(string Name, Func<Task> Run)>
 {
+    ("auth context reads Supabase subject claim", AuthContextReadsSubjectClaim),
+    ("auth context rejects invalid subject claim", AuthContextRejectsInvalidSubjectClaim),
+    ("auth context limits demo header to development flag", AuthContextLimitsDemoHeaderToDevelopmentFlag),
     ("domain keeps unresolved ties pending", DomainTieStaysPending),
     ("domain expires pending check-ins after 24h", DomainExpiration),
     ("services approve after two positive peer votes and award points once", ServiceApprovalFlow),
@@ -25,6 +30,78 @@ foreach (var test in tests)
 {
     await test.Run();
     Console.WriteLine($"PASS {test.Name}");
+}
+
+static Task AuthContextReadsSubjectClaim()
+{
+    var context = new DefaultHttpContext();
+    context.User = BuildPrincipal(DemoIds.Marta, "marta@example.com");
+
+    var currentUser = new ClaimsCurrentUserContext(new HttpContextAccessor { HttpContext = context });
+
+    AssertEqual(DemoIds.Marta, currentUser.UserId, "claims context should read sub as user id");
+    AssertEqual("marta@example.com", currentUser.Email, "claims context should read email claim");
+    return Task.CompletedTask;
+}
+
+static async Task AuthContextRejectsInvalidSubjectClaim()
+{
+    var context = new DefaultHttpContext();
+    context.User = new ClaimsPrincipal(new ClaimsIdentity(
+    [
+        new Claim("sub", "not-a-uuid"),
+        new Claim("email", "bad@example.com")
+    ], "Bearer"));
+
+    await AssertThrowsAsync<AtxException>(
+        () =>
+        {
+            _ = new ClaimsCurrentUserContext(new HttpContextAccessor { HttpContext = context });
+            return Task.CompletedTask;
+        },
+        "invalid sub claim should be rejected");
+}
+
+static async Task AuthContextLimitsDemoHeaderToDevelopmentFlag()
+{
+    var previousConnectionString = Environment.GetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING");
+    var previousDemoFlag = Environment.GetEnvironmentVariable("ATX_ALLOW_DEMO_USER_HEADER");
+
+    try
+    {
+        Environment.SetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING", "Host=localhost;Port=5432;Database=postgres;Username=test;Password=test");
+        Environment.SetEnvironmentVariable("ATX_ALLOW_DEMO_USER_HEADER", "true");
+
+        await using (var developmentProvider = BuildInfrastructureProvider("Development"))
+        {
+            var accessor = developmentProvider.GetRequiredService<IHttpContextAccessor>();
+            accessor.HttpContext = new DefaultHttpContext();
+            accessor.HttpContext.Request.Headers["X-User-Id"] = DemoIds.Carlos.ToString();
+
+            var currentUser = developmentProvider.GetRequiredService<ICurrentUserContext>();
+            AssertEqual(DemoIds.Carlos, currentUser.UserId, "demo header should work in development with flag");
+        }
+
+        await using (var productionProvider = BuildInfrastructureProvider("Production"))
+        {
+            var accessor = productionProvider.GetRequiredService<IHttpContextAccessor>();
+            accessor.HttpContext = new DefaultHttpContext();
+            accessor.HttpContext.Request.Headers["X-User-Id"] = DemoIds.Carlos.ToString();
+
+            await AssertThrowsAsync<AtxException>(
+                () =>
+                {
+                    _ = productionProvider.GetRequiredService<ICurrentUserContext>();
+                    return Task.CompletedTask;
+                },
+                "demo header should not authenticate production requests");
+        }
+    }
+    finally
+    {
+        Environment.SetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING", previousConnectionString);
+        Environment.SetEnvironmentVariable("ATX_ALLOW_DEMO_USER_HEADER", previousDemoFlag);
+    }
 }
 
 static Task DomainTieStaysPending()
@@ -137,6 +214,23 @@ static AsyncServiceScope CreateUserScope(ServiceProvider provider, Guid userId)
     return provider.CreateAsyncScope();
 }
 
+static ServiceProvider BuildInfrastructureProvider(string environmentName)
+{
+    var services = new ServiceCollection();
+    services.AddSingleton<IHostEnvironment>(new TestHostEnvironment(environmentName));
+    services.AddAtxInfrastructure();
+    return services.BuildServiceProvider();
+}
+
+static ClaimsPrincipal BuildPrincipal(Guid userId, string email)
+{
+    return new ClaimsPrincipal(new ClaimsIdentity(
+    [
+        new Claim("sub", userId.ToString()),
+        new Claim("email", email)
+    ], "Bearer"));
+}
+
 static void AssertEqual<T>(T expected, T actual, string message)
 {
     if (!EqualityComparer<T>.Default.Equals(expected, actual))
@@ -158,4 +252,21 @@ static async Task AssertThrowsAsync<TException>(Func<Task> action, string messag
     }
 
     throw new InvalidOperationException(message);
+}
+
+internal sealed class TestHostEnvironment : IHostEnvironment
+{
+    public TestHostEnvironment(string environmentName)
+    {
+        EnvironmentName = environmentName;
+    }
+
+    public string EnvironmentName { get; set; }
+
+    public string ApplicationName { get; set; } = "ATX.Tests";
+
+    public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+    public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } =
+        new Microsoft.Extensions.FileProviders.NullFileProvider();
 }

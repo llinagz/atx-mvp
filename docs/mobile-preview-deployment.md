@@ -21,11 +21,11 @@ Configura un proyecto nuevo con estos valores:
 Variables de entorno minimas:
 
 - `NEXT_PUBLIC_API_BASE_URL=https://atx-mvp.onrender.com/api`
-- `NEXT_PUBLIC_ATX_DEMO_USER_ID=11111111-1111-1111-1111-111111111111`
-
-Variables opcionales para futuros flujos remotos de auth:
-
 - `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+Variable legacy compatible:
+
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
 Resultado esperado:
@@ -50,6 +50,7 @@ Crear un Web Service con:
 Variables de entorno minimas:
 
 - `ASPNETCORE_ENVIRONMENT=Production`
+- `SUPABASE_URL=https://<project-ref>.supabase.co`
 - `SUPABASE_DB_CONNECTION_STRING=<cadena Postgres privada de Supabase>`
 - La configuracion versionada ya permite previews `https://*.vercel.app`
 
@@ -61,6 +62,7 @@ Variables de entorno recomendadas:
 Notas:
 
 - El backend no arranca sin `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`.
+- El backend no valida llamadas de negocio sin un JWT de Supabase en `Authorization: Bearer <token>`.
 - Si se usa un dominio custom o una URL estable de Vercel, añadirla a `CORS_ALLOWED_ORIGINS`.
 - `CORS_ALLOW_VERCEL_PREVIEWS=true` abre acceso a previews `https://*.vercel.app` cuando se gestiona por variable de entorno.
 
@@ -75,7 +77,9 @@ Notas:
 
 ## Verificacion
 
-- La preview carga `/home`, `/groups`, `/checkins` y `/profile`.
+- La preview redirige a `/login` si no hay sesion.
+- Tras iniciar sesion con Supabase, la preview carga `/home`, `/groups`, `/checkins` y `/profile`.
 - La web puede leer y escribir contra la API staging.
+- Las llamadas a la API incluyen `Authorization` y no dependen de `X-User-Id`.
 - No hay errores CORS.
 - No hay referencias a `127.0.0.1` en la preview remota.

@@ -395,6 +395,16 @@ img {
   box-shadow: var(--shadow-soft);
 }
 
+.auth-message {
+  margin: 0;
+  border: 1px solid rgba(255, 145, 77, 0.28);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: rgba(255, 145, 77, 0.1);
+  color: var(--on-surface);
+  line-height: 1.45;
+}
+
 .photo-stage {
   position: relative;
   overflow: hidden;

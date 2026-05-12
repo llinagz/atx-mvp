@@ -1,9 +1,16 @@
-import { ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { googleSignInAction, registerAction } from "@/lib/auth-actions";
 import { ArrowRight, Lock, Mail, User } from "lucide-react";
 import Link from "next/link";
 
-export default function RegisterPage() {
+export default async function RegisterPage({
+  searchParams
+}: {
+  searchParams: Promise<{ message?: string }>;
+}) {
+  const { message } = await searchParams;
+
   return (
     <main className="auth-shell">
       <header className="stack-tight" style={{ justifyItems: "center", textAlign: "center" }}>
@@ -12,26 +19,27 @@ export default function RegisterPage() {
         <p className="body-copy">Unete al pulso urbano de la ciudad.</p>
       </header>
 
-      <section className="form-card stack">
+      <form action={registerAction} className="form-card stack">
+        {message ? <p className="auth-message">{message}</p> : null}
         <div className="cluster">
           <User color="var(--secondary)" />
-          <TextField label="Nombre completo" placeholder="Marcos Almeria" />
+          <TextField label="Nombre completo" name="fullName" placeholder="Marcos Almeria" autoComplete="name" required />
         </div>
         <div className="cluster">
           <Mail color="var(--secondary)" />
-          <TextField label="Correo electronico" type="email" placeholder="tu@email.com" />
+          <TextField label="Correo electronico" name="email" type="email" placeholder="tu@email.com" autoComplete="email" required />
         </div>
         <div className="cluster">
           <Lock color="var(--secondary)" />
-          <TextField label="Contrasena" type="password" placeholder="••••••••" />
+          <TextField label="Contrasena" name="password" type="password" placeholder="••••••••" autoComplete="new-password" required />
         </div>
-        <ButtonLink href="/home">
+        <Button type="submit">
           Registrarse <ArrowRight size={18} />
-        </ButtonLink>
-        <ButtonLink href="/home" variant="secondary">
+        </Button>
+        <Button formAction={googleSignInAction} variant="secondary">
           Google
-        </ButtonLink>
-      </section>
+        </Button>
+      </form>
 
       <p className="body-copy" style={{ textAlign: "center" }}>
         Ya tienes una cuenta?{" "}

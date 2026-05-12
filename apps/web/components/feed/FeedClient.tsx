@@ -1,6 +1,7 @@
 "use client";
 
-import { castValidation, fallbackImage, formatShortDateTime, type CheckInDto } from "@/lib/api";
+import { castValidation } from "@/lib/api-client";
+import { fallbackImage, formatShortDateTime, type CheckInDto } from "@/lib/api-shared";
 import { Check, ThumbsDown } from "lucide-react";
 import { useState } from "react";
 
