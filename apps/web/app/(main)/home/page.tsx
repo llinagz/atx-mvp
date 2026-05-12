@@ -1,11 +1,13 @@
 import { FeedClient } from "@/components/feed/FeedClient";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ButtonLink } from "@/components/ui/Button";
-import { getFeedCheckIns } from "@/lib/api";
-import { Plus } from "lucide-react";
+import { getFeedCheckIns, getMyGroups } from "@/lib/api";
+import { Plus, PlusCircle, Users } from "lucide-react";
+import Image from "next/image";
 
 export default async function HomePage() {
-  const feedCheckIns = await getFeedCheckIns();
+  const [feedCheckIns, groups] = await Promise.all([getFeedCheckIns(), getMyGroups()]);
+  const hasGroups = groups.length > 0;
 
   return (
     <div className="stack">
@@ -18,10 +20,41 @@ export default async function HomePage() {
         </h1>
         <p className="body-copy">Feed de actividad para validar experiencias reales de tus grupos.</p>
       </section>
-      <FeedClient initialItems={feedCheckIns} />
-      <ButtonLink href="/checkins" className="fab" aria-label="Nuevo check-in">
-        <Plus />
-      </ButtonLink>
+      {hasGroups ? <FeedClient initialItems={feedCheckIns} /> : <HomeOnboardingEmptyState />}
+      {hasGroups ? (
+        <ButtonLink href="/checkins" className="fab" aria-label="Nuevo check-in">
+          <Plus />
+        </ButtonLink>
+      ) : null}
     </div>
+  );
+}
+
+function HomeOnboardingEmptyState() {
+  return (
+    <section className="surface-panel home-onboarding stack">
+      <div className="home-onboarding-media">
+        <Image
+          src="/onboarding/create-group.png"
+          alt="Amigos preparando un grupo privado de aventuras en ATX"
+          width={1024}
+          height={1536}
+          priority
+          sizes="(min-width: 480px) 444px, calc(100vw - 72px)"
+        />
+      </div>
+      <div className="stack-tight">
+        <span className="badge badge-secondary">
+          <Users size={14} /> Empieza en grupo
+        </span>
+        <h2 className="section-title">Crea tu primer grupo y enciende el juego</h2>
+        <p className="body-copy">
+          Invita a tus amigos, proponed planes reales y convertid cada check-in en puntos, ranking y recuerdos compartidos.
+        </p>
+      </div>
+      <ButtonLink href="/groups/new">
+        <PlusCircle size={18} /> Crear mi primer grupo
+      </ButtonLink>
+    </section>
   );
 }
