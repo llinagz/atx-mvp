@@ -2,6 +2,7 @@ using ATX.Application.Abstractions;
 using ATX.Application.Repositories;
 using ATX.Infrastructure.Persistence.Postgres;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -13,7 +14,19 @@ public static class DependencyInjection
     {
         services.AddHttpContextAccessor();
         services.AddSingleton<IClock, SystemClock>();
-        services.AddScoped<ICurrentUserContext, DemoCurrentUserContext>();
+        services.AddScoped<ICurrentUserContext>(provider =>
+        {
+            var environment = provider.GetService<IHostEnvironment>();
+            var allowDemoHeader = string.Equals(
+                Environment.GetEnvironmentVariable("ATX_ALLOW_DEMO_USER_HEADER")
+                    ?? configuration?["Auth:AllowDemoUserHeader"],
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+
+            return environment?.IsDevelopment() == true && allowDemoHeader
+                ? new DemoCurrentUserContext(provider.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>())
+                : new ClaimsCurrentUserContext(provider.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>());
+        });
 
         var postgresConnectionString = GetPostgresConnectionString(configuration);
         if (string.IsNullOrWhiteSpace(postgresConnectionString))

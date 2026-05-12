@@ -58,8 +58,7 @@ internal sealed class ProfileService : IProfileService
         {
             Id = currentUser.UserId,
             Username = fallbackUsername,
-            FullName = "Marcos Almeria",
-            City = "Madrid, ES",
+            FullName = currentUser.Email,
             UpdatedAt = clock.UtcNow
         };
 

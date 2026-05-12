@@ -29,13 +29,18 @@ URLs por defecto:
 - API: `http://localhost:5160`
 - Web: `http://127.0.0.1:3000`
 
-La API requiere Supabase Postgres para arrancar. Configura `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`; si falta la cadena de conexion, el backend falla al iniciar para evitar pruebas contra datos en memoria. Para cambiar de usuario demo en llamadas API mientras no haya JWT real, envia `X-User-Id` con uno de los ids definidos en `ATX.Infrastructure/DemoIds.cs`.
+La API requiere Supabase Postgres y Supabase Auth para arrancar. Configura `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres` para persistencia, y `SUPABASE_URL` para validar JWT de Supabase. Las llamadas de negocio deben enviar `Authorization: Bearer <access_token>`.
 
 Variables utiles:
 
 - `NEXT_PUBLIC_API_BASE_URL`: base URL publica de la API para el frontend.
-- `NEXT_PUBLIC_ATX_DEMO_USER_ID`: user demo del frontend mientras no haya auth real.
+- `NEXT_PUBLIC_SUPABASE_URL`: URL publica del proyecto Supabase para Auth.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: publishable key publica de Supabase para el frontend.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: alternativa legacy compatible si aun no usas publishable keys.
 - `SUPABASE_DB_CONNECTION_STRING`: connection string Postgres privada y obligatoria del backend para Supabase.
+- `SUPABASE_URL`: URL del proyecto Supabase usada por la API para validar JWT.
+- `SUPABASE_JWT_AUDIENCE`: audience esperado del JWT; por defecto `authenticated`.
+- `ATX_ALLOW_DEMO_USER_HEADER=true`: fallback local para aceptar `X-User-Id` solo en `Development`.
 - `DATABASE_URL`: alternativa compatible con hosts como Render.
 - `CORS_ALLOWED_ORIGINS`: lista separada por comas con orígenes exactos permitidos por la API.
 - `CORS_ALLOW_VERCEL_PREVIEWS=true`: permite orígenes `https://*.vercel.app` para previews web.
@@ -44,6 +49,8 @@ Ejemplo local:
 
 ```powershell
 $env:NEXT_PUBLIC_API_BASE_URL="http://127.0.0.1:5160/api"
+$env:NEXT_PUBLIC_SUPABASE_URL="https://<project-ref>.supabase.co"
+$env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="sb_publishable_..."
 ```
 
 ## Preview remoto para movil
@@ -59,7 +66,7 @@ Recomendacion actual:
 2. Configura `apps/web` como `Root Directory`.
 3. Usa `npm install` como `Install Command` y `npm run build` como `Build Command`.
 4. Anade `NEXT_PUBLIC_API_BASE_URL=https://atx-mvp.onrender.com/api` en Production y Preview.
-5. Manten `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` vacias mientras no haya auth real.
+5. Anade `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` para login, registro y sesiones.
 6. Manten previews automaticas por PR activadas.
 
 ### API en Render
@@ -77,6 +84,7 @@ Configuracion sugerida del servicio:
   - `Free` si solo quieres probar sin coste y aceptas arranques mas lentos
 - Environment:
   - `ASPNETCORE_ENVIRONMENT=Production`
+  - `SUPABASE_URL=https://<project-ref>.supabase.co`
   - `CORS_ALLOW_VERCEL_PREVIEWS=true` si quieres sobrescribir el valor versionado
   - `CORS_ALLOWED_ORIGINS=https://<tu-web-estable>.vercel.app` cuando exista un dominio fijo adicional
 
@@ -85,6 +93,8 @@ La configuracion versionada de la API permite localhost y previews `https://*.ve
 ## Supabase
 
 Aplica la migracion de `supabase/migrations/20260510190000_atx_mvp_schema.sql` sobre tu proyecto Supabase. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
+
+La web autentica con Supabase Auth mediante email/password y Google. Next.js guarda la sesion en cookies con `@supabase/ssr`; al llamar a la API, `apps/web/lib/api.ts` adjunta el `access_token` como `Authorization: Bearer <token>`. La API valida issuer, audience, expiracion y firma contra el JWKS publico de Supabase en `/auth/v1/.well-known/jwks.json`.
 
 Para entornos de desarrollo/staging, `supabase/seed.sql` crea usuarios y datos demo. `supabase/backend-role.sql` documenta el rol privado recomendado para la API: un login `atx_backend` con permisos limitados a tablas ATX. Sustituye el placeholder de password antes de ejecutarlo y no lo commits.
 
@@ -97,4 +107,4 @@ dotnet run --project apps/api/src/ATX.Api/ATX.Api.csproj
 
 En Supabase, usa la cadena de `Connect` del dashboard. Para un backend persistente en Render o un contenedor de larga vida, la documentacion actual de Supabase recomienda direct connection si el entorno soporta IPv6, o Supavisor session pooler si necesitas IPv4. Transaction pooler es para entornos serverless y no soporta prepared statements.
 
-`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` son variables publicas del frontend para Auth. No sustituyen a `SUPABASE_DB_CONNECTION_STRING` ni dan persistencia de negocio a la API.
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` son variables publicas del frontend para Auth. No sustituyen a `SUPABASE_DB_CONNECTION_STRING` ni dan persistencia de negocio a la API. No expongas `service_role` ni secretos privados en variables `NEXT_PUBLIC_*`.

@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ATX.Api.Controllers;
 
+[AllowAnonymous]
 [ApiController]
 [Route("swagger/v1")]
 public sealed class OpenApiController : ControllerBase
@@ -13,7 +15,7 @@ public sealed class OpenApiController : ControllerBase
         {
             openapi = "3.0.0",
             info = new { title = "ATX API", version = "v1" },
-            description = "MVP endpoints for groups, events, check-ins and validations. Run the API locally and use X-User-Id to switch demo users.",
+            description = "MVP endpoints for groups, events, check-ins and validations. Send a Supabase access token with Authorization: Bearer <token>.",
             paths = new[]
             {
                 "GET /api/me",

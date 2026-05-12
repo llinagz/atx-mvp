@@ -1,8 +1,15 @@
-import { ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { googleSignInAction, loginAction } from "@/lib/auth-actions";
 import Link from "next/link";
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams
+}: {
+  searchParams: Promise<{ message?: string }>;
+}) {
+  const { message } = await searchParams;
+
   return (
     <main className="auth-shell">
       <header className="stack-tight" style={{ justifyItems: "center", textAlign: "center" }}>
@@ -11,8 +18,9 @@ export default function LoginPage() {
         <p className="body-copy">Explora el pulso urbano y la naturaleza.</p>
       </header>
 
-      <section className="form-card stack">
-        <TextField label="Email" type="email" placeholder="tu@email.com" />
+      <form action={loginAction} className="form-card stack">
+        {message ? <p className="auth-message">{message}</p> : null}
+        <TextField label="Email" name="email" type="email" placeholder="tu@email.com" autoComplete="email" required />
         <div className="stack-tight">
           <div className="between">
             <span className="eyebrow">Contrasena</span>
@@ -20,18 +28,18 @@ export default function LoginPage() {
               Olvidaste la clave?
             </Link>
           </div>
-          <input className="input" type="password" placeholder="••••••••" aria-label="Contrasena" />
+          <input className="input" name="password" type="password" placeholder="••••••••" aria-label="Contrasena" autoComplete="current-password" required />
         </div>
-        <ButtonLink href="/home">Iniciar sesion</ButtonLink>
+        <Button type="submit">Iniciar sesion</Button>
         <div className="between muted" style={{ justifyContent: "center", gap: 12 }}>
           <span style={{ height: 1, flex: 1, background: "rgba(116,117,120,0.16)" }} />
           <span className="eyebrow muted">O continua con</span>
           <span style={{ height: 1, flex: 1, background: "rgba(116,117,120,0.16)" }} />
         </div>
-        <ButtonLink href="/home" variant="secondary">
+        <Button formAction={googleSignInAction} variant="secondary">
           G Entrar con Google
-        </ButtonLink>
-      </section>
+        </Button>
+      </form>
 
       <p className="body-copy" style={{ textAlign: "center" }}>
         No tienes usuario?{" "}

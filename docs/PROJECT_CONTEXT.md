@@ -21,7 +21,7 @@ El repo contiene una demo local completa con:
 - `supabase/migrations`: migracion SQL inicial para Supabase.
 - `docs`: contexto tecnico y decisiones de arquitectura.
 
-La app web usa datos demo/mock para que la experiencia visual sea navegable desde el primer minuto. La API requiere Supabase Postgres para arrancar; el modelo y los puertos estan conectados a repositorios Npgsql cuando recibe la cadena de conexion.
+La app web usa Supabase Auth para sesiones reales y conserva algunos datos visuales/mock donde el MVP aun no tiene backend. La API requiere Supabase Postgres para arrancar; el modelo y los puertos estan conectados a repositorios Npgsql cuando recibe la cadena de conexion.
 
 ## Decisiones tomadas
 
@@ -33,7 +33,7 @@ La app web usa datos demo/mock para que la experiencia visual sea navegable desd
   - `ATX.Services`: casos de uso y reglas de negocio.
   - `ATX.Infrastructure`: persistencia Postgres, clock y current user context.
   - `ATX.Api`: controllers, CORS, middleware y composition root.
-- Auth objetivo: Supabase Auth para email/password y Google. La API .NET validara JWT de Supabase cuando se complete auth real.
+- Auth: Supabase Auth para email/password y Google. Next.js guarda la sesion con `@supabase/ssr`, envia el `access_token` a la API y la API .NET valida JWT contra JWKS de Supabase.
 - Persistencia: Supabase Postgres via Npgsql. El backend requiere `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`; sin esa configuracion falla al arrancar.
 - Validacion de check-ins: cualquier miembro del grupo excepto el autor puede votar.
 - Resolucion de check-ins: se aprueba con minimo 2 votos positivos y mayoria positiva; se rechaza con minimo 2 votos negativos y mayoria negativa; expira a las 24h.
@@ -119,15 +119,14 @@ Nota: `npm install` reporto 2 vulnerabilidades moderadas. No se ejecuto `npm aud
 
 ## Proximos pasos recomendados
 
-1. Completar integracion Supabase:
+1. Completar integracion Supabase operativa:
    - Configurar `SUPABASE_DB_CONNECTION_STRING` en local/Render.
+   - Configurar `SUPABASE_URL` en la API.
+   - Configurar `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en la web.
    - Crear o revisar buckets Storage.
-   - Validar JWT de Supabase en API.
 
-2. Conectar frontend a API:
-   - Reemplazar datos mock por queries reales.
-   - Implementar Supabase Auth en login/registro.
-   - Propagar access token a la API.
+2. Conectar el resto del frontend a API:
+   - Reemplazar datos mock restantes por queries reales.
 
 3. Completar flujos interactivos:
    - Crear grupo real.
