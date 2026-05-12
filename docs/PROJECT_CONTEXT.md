@@ -21,7 +21,7 @@ El repo contiene una demo local completa con:
 - `supabase/migrations`: migracion SQL inicial para Supabase.
 - `docs`: contexto tecnico y decisiones de arquitectura.
 
-La app web usa datos demo/mock para que la experiencia visual sea navegable desde el primer minuto. La API usa repositorios in-memory para poder arrancar sin credenciales, pero el modelo y los puertos estan preparados para conectar Supabase/Postgres.
+La app web usa datos demo/mock para que la experiencia visual sea navegable desde el primer minuto. La API requiere Supabase Postgres para arrancar; el modelo y los puertos estan conectados a repositorios Npgsql cuando recibe la cadena de conexion.
 
 ## Decisiones tomadas
 
@@ -31,10 +31,10 @@ La app web usa datos demo/mock para que la experiencia visual sea navegable desd
   - `ATX.Domain`: entidades, enums, errores y reglas puras.
   - `ATX.Application`: DTOs, requests, puertos y contratos.
   - `ATX.Services`: casos de uso y reglas de negocio.
-  - `ATX.Infrastructure`: persistencia demo, clock y current user context.
+  - `ATX.Infrastructure`: persistencia Postgres, clock y current user context.
   - `ATX.Api`: controllers, CORS, middleware y composition root.
-- Auth objetivo: Supabase Auth para email/password y Google. La API .NET validara JWT de Supabase cuando se conecte persistencia real.
-- Persistencia: Supabase Postgres via Npgsql cuando el backend recibe `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`; in-memory sigue como fallback local sin credenciales.
+- Auth objetivo: Supabase Auth para email/password y Google. La API .NET validara JWT de Supabase cuando se complete auth real.
+- Persistencia: Supabase Postgres via Npgsql. El backend requiere `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`; sin esa configuracion falla al arrancar.
 - Validacion de check-ins: cualquier miembro del grupo excepto el autor puede votar.
 - Resolucion de check-ins: se aprueba con minimo 2 votos positivos y mayoria positiva; se rechaza con minimo 2 votos negativos y mayoria negativa; expira a las 24h.
 - Grupos pequenos: se mantiene minimo de 2 votos, por lo que hacen falta al menos 3 miembros para resolver check-ins.

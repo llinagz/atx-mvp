@@ -30,7 +30,7 @@ var app = builder.Build();
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseCors("web");
 app.MapControllers();
-app.MapGet("/", () => Results.Ok(new { name = "ATX API", status = "ready" }));
+app.MapGet("/", () => Results.Ok(new { name = "ATX API", status = "ready", persistence = "postgres" }));
 
 app.Run();
 
