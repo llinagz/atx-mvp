@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { resolveOAuthCallbackResult } from "../lib/oauth-callback.ts";
+
+test("redirects to /home when code exchange succeeds", () => {
+  const result = resolveOAuthCallbackResult({
+    code: "oauth-code",
+    next: "/home",
+    hasSupabaseClient: true,
+    exchangeError: false
+  });
+
+  assert.equal(result.redirectPath, "/home");
+  assert.equal(result.logExchangeError, false);
+});
+
+test("redirects to /login with message when code exchange fails", () => {
+  const result = resolveOAuthCallbackResult({
+    code: "oauth-code",
+    next: "/home",
+    hasSupabaseClient: true,
+    exchangeError: true
+  });
+
+  assert.match(result.redirectPath, /^\/login\?message=/);
+  assert.equal(result.logExchangeError, true);
+});
+
+test("falls back to /home when next is invalid", () => {
+  const result = resolveOAuthCallbackResult({
+    code: "oauth-code",
+    next: "https://evil.example",
+    hasSupabaseClient: true,
+    exchangeError: false
+  });
+
+  assert.equal(result.redirectPath, "/home");
+});

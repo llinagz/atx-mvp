@@ -36,7 +36,7 @@ export default async function LoginPage({
           <span className="eyebrow muted">O continua con</span>
           <span style={{ height: 1, flex: 1, background: "rgba(116,117,120,0.16)" }} />
         </div>
-        <Button formAction={googleSignInAction} variant="secondary">
+        <Button formAction={googleSignInAction} formNoValidate variant="secondary">
           G Entrar con Google
         </Button>
       </form>

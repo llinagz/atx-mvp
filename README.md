@@ -37,6 +37,7 @@ Variables utiles:
 - `NEXT_PUBLIC_SUPABASE_URL`: URL publica del proyecto Supabase para Auth.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: publishable key publica de Supabase para el frontend.
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: alternativa legacy compatible si aun no usas publishable keys.
+- `NEXT_PUBLIC_APP_URL`: URL publica base de la web para callbacks OAuth cuando `origin` no llegue en cabeceras (ejemplo preview Vercel).
 - `SUPABASE_DB_CONNECTION_STRING`: connection string Postgres privada y obligatoria del backend para Supabase.
 - `SUPABASE_URL`: URL del proyecto Supabase usada por la API para validar JWT.
 - `SUPABASE_JWT_AUDIENCE`: audience esperado del JWT; por defecto `authenticated`.
@@ -51,6 +52,7 @@ Ejemplo local:
 $env:NEXT_PUBLIC_API_BASE_URL="http://127.0.0.1:5160/api"
 $env:NEXT_PUBLIC_SUPABASE_URL="https://<project-ref>.supabase.co"
 $env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="sb_publishable_..."
+$env:NEXT_PUBLIC_APP_URL="http://127.0.0.1:3000"
 ```
 
 ## Preview remoto para movil
@@ -95,6 +97,20 @@ La configuracion versionada de la API permite localhost y previews `https://*.ve
 Aplica la migracion de `supabase/migrations/20260510190000_atx_mvp_schema.sql` sobre tu proyecto Supabase. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
 
 La web autentica con Supabase Auth mediante email/password y Google. Next.js guarda la sesion en cookies con `@supabase/ssr`; al llamar a la API, `apps/web/lib/api.ts` adjunta el `access_token` como `Authorization: Bearer <token>`. La API valida issuer, audience, expiracion y firma contra el JWKS publico de Supabase en `/auth/v1/.well-known/jwks.json`.
+
+Checklist OAuth Google (local + preview):
+
+1. En Supabase Auth > URL Configuration:
+   - `Site URL`: usa el dominio principal del entorno activo (por ejemplo, el dominio estable de Vercel en prod).
+2. En Supabase Auth > Redirect URLs, incluye:
+   - `http://127.0.0.1:3000/auth/callback`
+   - `http://localhost:3000/auth/callback`
+   - `https://*.vercel.app/auth/callback`
+3. En la web, configura `NEXT_PUBLIC_APP_URL` por entorno:
+   - Local: `http://127.0.0.1:3000`
+   - Preview: `https://<preview>.vercel.app`
+
+Sin estas URLs, Google puede autenticar correctamente pero devolver al usuario a `/login` al fallar el intercambio del codigo OAuth.
 
 Para entornos de desarrollo/staging, `supabase/seed.sql` crea usuarios y datos demo. `supabase/backend-role.sql` documenta el rol privado recomendado para la API: un login `atx_backend` con permisos limitados a tablas ATX. Sustituye el placeholder de password antes de ejecutarlo y no lo commits.
 

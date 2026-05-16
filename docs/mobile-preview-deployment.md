@@ -23,6 +23,7 @@ Variables de entorno minimas:
 - `NEXT_PUBLIC_API_BASE_URL=https://atx-mvp.onrender.com/api`
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_APP_URL=https://<branch-or-pr>.vercel.app`
 
 Variable legacy compatible:
 
@@ -83,3 +84,7 @@ Notas:
 - Las llamadas a la API incluyen `Authorization` y no dependen de `X-User-Id`.
 - No hay errores CORS.
 - No hay referencias a `127.0.0.1` en la preview remota.
+- En Supabase Auth > Redirect URLs existen:
+  - `http://127.0.0.1:3000/auth/callback`
+  - `http://localhost:3000/auth/callback`
+  - `https://*.vercel.app/auth/callback`
