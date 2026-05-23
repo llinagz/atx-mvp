@@ -36,7 +36,7 @@ export default async function RegisterPage({
         <Button type="submit">
           Registrarse <ArrowRight size={18} />
         </Button>
-        <Button formAction={googleSignInAction} variant="secondary">
+        <Button formAction={googleSignInAction} formNoValidate variant="secondary">
           Google
         </Button>
       </form>

@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { getOAuthRedirectTo } from "@/lib/auth-redirect";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -40,14 +41,14 @@ export async function registerAction(formData: FormData) {
   const fullName = text(formData, "fullName");
   const email = text(formData, "email");
   const password = text(formData, "password");
-  const origin = (await headers()).get("origin") ?? "";
+  const requestHeaders = await headers();
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${origin}/auth/callback?next=/home`
+      emailRedirectTo: getOAuthRedirectTo(requestHeaders, "/home")
     }
   });
 
@@ -64,11 +65,11 @@ export async function registerAction(formData: FormData) {
 
 export async function googleSignInAction() {
   const supabase = await requireSupabase();
-  const origin = (await headers()).get("origin") ?? "";
+  const requestHeaders = await headers();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${origin}/auth/callback?next=/home`
+      redirectTo: getOAuthRedirectTo(requestHeaders, "/home")
     }
   });
 
