@@ -23,7 +23,7 @@ export default function NewGroupPage() {
         <TextArea label="Descripcion motivadora" name="description" placeholder="Que hace unico a este grupo?" />
         <div className="stats-grid">
           <span className="badge badge-secondary">
-            <Globe2 size={14} /> Privado MVP
+            <Globe2 size={14} /> Circulo privado
           </span>
           <span className="badge badge-primary">Aventura</span>
         </div>
