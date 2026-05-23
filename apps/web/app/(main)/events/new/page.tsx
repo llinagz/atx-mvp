@@ -40,9 +40,9 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
           <TextField label="Recompensa de evento" name="pointsReward" type="number" defaultValue={8} min={1} required />
           <div className="surface-card stack-tight" style={{ padding: 16 }}>
             <span className="badge badge-primary">
-              <Star size={14} /> MVP local
+              <Star size={14} /> Convocatoria cuidada
             </span>
-            <p className="body-copy">Prioridad, visibilidad, ubicacion y QR quedan para ramas posteriores.</p>
+            <p className="body-copy">Define bien la energia del plan: una portada potente, una descripcion clara y una recompensa que invite a sumarse.</p>
           </div>
           <Button>
             <Save size={18} /> Guardar evento

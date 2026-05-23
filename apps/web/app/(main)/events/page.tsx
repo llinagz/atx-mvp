@@ -26,7 +26,7 @@ export default async function EventsPage() {
         <span className="badge badge-primary">
           <TrendingUp size={14} /> Gestion real
         </span>
-        <p className="body-copy">Los eventos creados aqui se guardan en la API local y aparecen en check-ins.</p>
+        <p className="body-copy">Cada evento que publiques quedara listo para mover a tu grupo y abrir nuevos check-ins.</p>
       </section>
     </div>
   );
