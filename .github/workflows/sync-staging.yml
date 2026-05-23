@@ -1,0 +1,68 @@
+name: Sync staging from main
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-staging
+  cancel-in-progress: false
+
+jobs:
+  validate-and-sync:
+    name: Validate main and update staging
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Validate backend
+        run: |
+          dotnet build ATX.slnx
+          dotnet run --project apps/api/tests/ATX.Tests/ATX.Tests.csproj
+
+      - name: Install frontend dependencies
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Validate frontend
+        working-directory: apps/web
+        run: |
+          npm run build
+          npm run test:auth
+          npm run lint
+
+      - name: Configure Git author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Merge main into staging
+        run: |
+          git fetch origin main sandbox/fake-testing-clean
+          git switch sandbox/fake-testing-clean
+          git merge --no-edit "$GITHUB_SHA"
+
+      - name: Push staging
+        run: git push origin sandbox/fake-testing-clean
