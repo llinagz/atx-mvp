@@ -30,7 +30,7 @@ export default async function CheckInsPage() {
       </section>
       <section className="surface-panel stack" style={{ padding: 18 }}>
         <span className="badge badge-secondary">
-          <Info size={14} /> Regla MVP
+          <Info size={14} /> Validacion compartida
         </span>
         <p className="body-copy">Los check-ins necesitan al menos 2 votos de miembros del grupo. En grupos pequenos hacen falta 3 miembros para resolver.</p>
       </section>
@@ -39,9 +39,9 @@ export default async function CheckInsPage() {
       ))}
       <div className="surface-card stack-tight" style={{ padding: 18 }}>
         <span className="badge badge-primary">
-          <QrCode size={14} /> QR visual-only
+          <QrCode size={14} /> Presencia verificada
         </span>
-        <p className="body-copy">El prototipo conserva el lenguaje de escaneo, pero el MVP real usa foto + validacion social.</p>
+        <p className="body-copy">Tu check-in se apoya en foto y validacion social para convertir cada asistencia en una prueba real compartida.</p>
       </div>
     </div>
   );

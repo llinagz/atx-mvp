@@ -44,10 +44,10 @@ export default async function ProfilePage() {
       </section>
       <section className="surface-panel stack-tight" style={{ padding: 18 }}>
         <span className="badge badge-primary">
-          <Medal size={14} /> Desbloqueo visual
+          <Medal size={14} /> Huella ATX
         </span>
         <h2 className="section-title">Explorador de la Sierra</h2>
-        <p className="body-copy">Badges y rachas se mantienen visual-only para el MVP.</p>
+        <p className="body-copy">Cada experiencia suma presencia en tu perfil y refuerza como te reconoce tu grupo.</p>
       </section>
     </div>
   );

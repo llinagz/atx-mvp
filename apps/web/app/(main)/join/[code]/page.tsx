@@ -15,7 +15,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
           Invitacion ATX
         </span>
         <h1 className="screen-title">Unete al grupo</h1>
-        <p className="body-copy">Codigo {code}. Al aceptar, la API local unira tu usuario demo si aun no pertenece al grupo.</p>
+        <p className="body-copy">Codigo {code}. En cuanto aceptes, entraras en el grupo y podras empezar a compartir experiencias con tu gente.</p>
         <form action={acceptAction}>
           <Button style={{ width: "100%" }}>
             <Users size={18} /> Aceptar invitacion
