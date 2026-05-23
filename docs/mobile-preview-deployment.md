@@ -2,11 +2,15 @@
 
 Objetivo: probar el MVP desde movil con previews web por PR usando Supabase Postgres como persistencia compartida.
 
+read_when: You need the shared mobile preview flow. For fake users with isolated data, read `docs/isolated-staging.md` instead.
+
 ## Topologia recomendada
 
 - Frontend `apps/web` desplegado en Vercel.
 - Backend `apps/api` desplegado en Render.
 - Todas las previews web apuntan a una API staging compartida.
+
+Este documento describe un staging compartido. No lo uses para usuarios falsos si quieres aislamiento completo de produccion; para eso usa `docs/isolated-staging.md`.
 
 ## Vercel
 
