@@ -66,7 +66,7 @@ export async function deleteGroupAction(groupId: string) {
   revalidatePath("/events");
   revalidatePath("/home");
   revalidatePath("/checkins");
-  redirect("/groups");
+  redirect("/home");
 }
 
 export async function joinInviteAction(code: string) {
