@@ -70,6 +70,16 @@ internal sealed class PostgresGroupRepository : IGroupRepository
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    public async Task DeleteAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            delete from public.groups
+            where id = @groupId
+            """);
+        command.Parameters.AddWithValue("groupId", groupId);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public async Task<GroupMember?> GetMemberAsync(Guid groupId, Guid userId, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
