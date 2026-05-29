@@ -102,6 +102,13 @@ internal sealed class GroupService : IGroupService
         return await MapGroupAsync(group, cancellationToken);
     }
 
+    public async Task DeleteGroupAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        var group = await RequireGroupAsync(groupId, cancellationToken);
+        await RequireCreatorAsync(group, cancellationToken);
+        await groups.DeleteAsync(groupId, cancellationToken);
+    }
+
     public async Task<GroupInviteDto> CreateInviteAsync(Guid groupId, CancellationToken cancellationToken)
     {
         await RequireGroupAsync(groupId, cancellationToken);
@@ -214,6 +221,15 @@ internal sealed class GroupService : IGroupService
         }
 
         return member;
+    }
+
+    private async Task RequireCreatorAsync(Group group, CancellationToken cancellationToken)
+    {
+        await RequireMembershipAsync(group.Id, currentUser.UserId, cancellationToken);
+        if (group.CreatorId != currentUser.UserId)
+        {
+            throw new AtxException(AtxErrorKind.Forbidden, "group.not_creator", "Only the group creator can delete this group.");
+        }
     }
 
     private static string RequireText(string value, string field)

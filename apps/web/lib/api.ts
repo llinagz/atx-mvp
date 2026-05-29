@@ -89,6 +89,10 @@ export function updateGroup(groupId: string, body: JsonBody) {
   return atxApi<GroupDto>(`/groups/${groupId}`, jsonInit("PATCH", body));
 }
 
+export function deleteGroup(groupId: string) {
+  return atxApi<void>(`/groups/${groupId}`, { method: "DELETE" });
+}
+
 export function createInvite(groupId: string) {
   return atxApi<GroupInviteDto>(`/groups/${groupId}/invites`, { method: "POST" });
 }

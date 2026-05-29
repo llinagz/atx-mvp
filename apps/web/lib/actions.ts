@@ -5,6 +5,7 @@ import {
   createEvent,
   createGroup,
   createInvite,
+  deleteGroup,
   deleteEvent,
   joinInvite,
   updateEvent,
@@ -56,6 +57,16 @@ export async function createInviteAction(groupId: string) {
 
   revalidatePath(`/groups/${groupId}`);
   redirect(invite.joinUrl);
+}
+
+export async function deleteGroupAction(groupId: string) {
+  await deleteGroup(groupId);
+
+  revalidatePath("/groups");
+  revalidatePath("/events");
+  revalidatePath("/home");
+  revalidatePath("/checkins");
+  redirect("/groups");
 }
 
 export async function joinInviteAction(code: string) {

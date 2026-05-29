@@ -25,6 +25,7 @@ public sealed class OpenApiController : ControllerBase
                 "POST /api/groups",
                 "GET /api/groups/{groupId}",
                 "PATCH /api/groups/{groupId}",
+                "DELETE /api/groups/{groupId}",
                 "POST /api/groups/{groupId}/invites",
                 "POST /api/invites/{code}/join",
                 "GET /api/groups/{groupId}/events",

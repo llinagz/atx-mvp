@@ -14,6 +14,8 @@ public interface IGroupRepository
 
     Task UpdateAsync(Group group, CancellationToken cancellationToken);
 
+    Task DeleteAsync(Guid groupId, CancellationToken cancellationToken);
+
     Task<GroupMember?> GetMemberAsync(Guid groupId, Guid userId, CancellationToken cancellationToken);
 
     Task<IReadOnlyCollection<GroupMember>> GetMembersAsync(Guid groupId, CancellationToken cancellationToken);
