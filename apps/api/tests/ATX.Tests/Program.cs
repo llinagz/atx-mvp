@@ -21,6 +21,7 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("auth context limits demo header to development flag", AuthContextLimitsDemoHeaderToDevelopmentFlag),
     ("domain keeps unresolved ties pending", DomainTieStaysPending),
     ("domain expires pending check-ins after 24h", DomainExpiration),
+    ("services allow creator to delete group permanently", ServiceDeleteGroup),
     ("services approve after two positive peer votes and award points once", ServiceApprovalFlow),
     ("services block duplicate votes", ServiceDuplicateVote),
     ("services block self validation", ServiceSelfVote)
@@ -162,6 +163,19 @@ static async Task ServiceApprovalFlow()
         var adrian = detail.Members.Single(member => member.UserId == DemoIds.Adrian);
         AssertEqual(1208, adrian.TotalPoints, "approved check-in should award event points exactly once");
     }
+}
+
+static async Task ServiceDeleteGroup()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+
+    await groups.DeleteGroupAsync(DemoIds.Senderistas, CancellationToken.None);
+
+    var createdGroups = await groups.GetCreatedGroupsAsync(CancellationToken.None);
+    AssertEqual(false, createdGroups.Any(group => group.Id == DemoIds.Senderistas), "deleted group should not appear in created groups");
 }
 
 static async Task ServiceDuplicateVote()

@@ -63,6 +63,25 @@ internal sealed class InMemoryGroupRepository : IGroupRepository
         return Task.CompletedTask;
     }
 
+    public Task DeleteAsync(Guid groupId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            store.Groups.RemoveAll(group => group.Id == groupId);
+            store.Members.RemoveAll(member => member.GroupId == groupId);
+            store.Invites.RemoveAll(invite => invite.GroupId == groupId);
+
+            var eventIds = store.Events.Where(atxEvent => atxEvent.GroupId == groupId).Select(atxEvent => atxEvent.Id).ToHashSet();
+            store.Events.RemoveAll(atxEvent => atxEvent.GroupId == groupId);
+            store.CheckIns.RemoveAll(checkIn => checkIn.GroupId == groupId || eventIds.Contains(checkIn.EventId));
+
+            var checkInIds = store.CheckIns.Select(checkIn => checkIn.Id).ToHashSet();
+            store.Votes.RemoveAll(vote => !checkInIds.Contains(vote.CheckInId));
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<GroupMember?> GetMemberAsync(Guid groupId, Guid userId, CancellationToken cancellationToken)
     {
         lock (store.Sync)

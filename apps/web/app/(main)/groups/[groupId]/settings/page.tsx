@@ -2,7 +2,7 @@ import { EventCard } from "@/components/checkin/EventCard";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { TextArea, TextField } from "@/components/ui/TextField";
-import { updateGroupAction } from "@/lib/actions";
+import { deleteGroupAction, updateGroupAction } from "@/lib/actions";
 import { getGroup } from "@/lib/api";
 import { Camera, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +12,7 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
   const detail = await getGroup(groupId);
   const crew = detail.group;
   const saveAction = updateGroupAction.bind(null, crew.id);
+  const removeAction = deleteGroupAction.bind(null, crew.id);
 
   return (
     <div className="stack">
@@ -52,9 +53,11 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
           <EventCard event={event} href={`/events/${event.id}/edit`} key={event.id} />
         ))}
       </section>
-      <button className="btn btn-secondary" style={{ color: "var(--danger)" }} type="button" disabled>
-        <Trash2 size={18} /> Eliminar grupo permanente
-      </button>
+      <form action={removeAction}>
+        <button className="btn btn-secondary" style={{ color: "var(--danger)", width: "100%" }} type="submit">
+          <Trash2 size={18} /> Eliminar grupo permanente
+        </button>
+      </form>
     </div>
   );
 }

@@ -48,6 +48,12 @@ public sealed class GroupsController : ControllerBase
         return groups.UpdateGroupAsync(groupId, request, cancellationToken);
     }
 
+    [HttpDelete("{groupId:guid}")]
+    public Task DeleteGroup(Guid groupId, CancellationToken cancellationToken)
+    {
+        return groups.DeleteGroupAsync(groupId, cancellationToken);
+    }
+
     [HttpPost("{groupId:guid}/invites")]
     public Task<GroupInviteDto> CreateInvite(Guid groupId, CancellationToken cancellationToken)
     {

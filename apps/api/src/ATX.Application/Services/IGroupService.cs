@@ -15,6 +15,8 @@ public interface IGroupService
 
     Task<GroupDto> UpdateGroupAsync(Guid groupId, UpdateGroupRequest request, CancellationToken cancellationToken);
 
+    Task DeleteGroupAsync(Guid groupId, CancellationToken cancellationToken);
+
     Task<GroupInviteDto> CreateInviteAsync(Guid groupId, CancellationToken cancellationToken);
 
     Task<GroupDto> JoinByInviteAsync(string code, CancellationToken cancellationToken);
