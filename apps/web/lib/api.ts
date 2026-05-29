@@ -36,19 +36,41 @@ export async function atxApi<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
+    const contentType = response.headers.get("content-type") ?? "";
     let detail = "";
-    try {
-      const body = (await response.json()) as { detail?: string; message?: string; code?: string; title?: string };
-      detail = body.detail ?? body.message ?? body.code ?? body.title ?? "";
-    } catch {
-      detail = await response.text();
+    if (contentType.includes("application/json")) {
+      try {
+        const body = (await response.json()) as { detail?: string; message?: string; code?: string; title?: string };
+        detail = body.detail ?? body.message ?? body.code ?? body.title ?? "";
+      } catch {
+        detail = "";
+      }
+    } else {
+      try {
+        detail = await response.text();
+      } catch {
+        detail = "";
+      }
     }
 
     throw new Error(`ATX API error ${response.status}${detail ? `: ${detail}` : ""}`);
   }
 
-  if (response.status === 204) {
+  if (response.status === 204 || response.status === 205) {
     return undefined as T;
+  }
+
+  const contentLength = response.headers.get("content-length");
+  if (contentLength === "0") {
+    return undefined as T;
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) {
+    const text = await response.text();
+    if (!text.trim()) {
+      return undefined as T;
+    }
   }
 
   return response.json() as Promise<T>;
