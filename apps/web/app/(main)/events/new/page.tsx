@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { createEventAction } from "@/lib/actions";
 import { getCreatedGroups } from "@/lib/api";
@@ -22,7 +23,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
           <div className="surface-card stack-tight" style={{ padding: 24, color: "var(--on-surface)" }}>
             <Camera color="var(--primary)" />
             <strong>Imagen de portada</strong>
-            <span className="body-copy">Pega una URL publica temporal.</span>
+            <span className="body-copy">Elige una fotografia desde tu dispositivo.</span>
           </div>
           <div className="field">
             <label htmlFor="groupId">Grupo</label>
@@ -34,7 +35,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
               ))}
             </select>
           </div>
-          <TextField label="URL de imagen" name="imageUrl" placeholder="https://..." />
+          <PhotoField label="Imagen de portada" name="imageFile" hint="Formatos de imagen habituales, como JPG, PNG o WebP." />
           <TextField label="Nombre del evento" name="name" placeholder="Underground Pulse" required />
           <TextArea label="Descripcion detallada" name="description" placeholder="Que experiencia deben vivir?" />
           <TextField label="Recompensa de evento" name="pointsReward" type="number" defaultValue={8} min={1} required />

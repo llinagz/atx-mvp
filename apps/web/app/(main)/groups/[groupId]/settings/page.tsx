@@ -1,6 +1,7 @@
 import { EventCard } from "@/components/checkin/EventCard";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { deleteGroupAction, updateGroupAction } from "@/lib/actions";
 import { getGroup } from "@/lib/api";
@@ -25,9 +26,10 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
         <div className="surface-card stack-tight" style={{ padding: 22, color: "var(--on-surface)" }}>
           <Camera color="var(--primary)" />
           <strong>Cambiar portada</strong>
-          <p className="body-copy">Pega una URL publica mientras Storage llega en otra rama.</p>
+          <p className="body-copy">Elige una nueva fotografia desde tu dispositivo.</p>
         </div>
-        <TextField label="URL de portada" name="imageUrl" defaultValue={crew.imageUrl ?? ""} />
+        <input name="currentImageUrl" type="hidden" value={crew.imageUrl ?? ""} />
+        <PhotoField label="Foto de portada" name="imageFile" hint="Si no eliges una foto nueva, se conservara la portada actual." />
         <TextField label="Nombre del grupo" name="name" defaultValue={crew.name} required />
         <TextArea label="Descripcion" name="description" defaultValue={crew.description ?? ""} />
         <div className="stats-grid">

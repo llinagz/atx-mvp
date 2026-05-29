@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { deleteEventAction, updateEventAction } from "@/lib/actions";
 import { fallbackImage, getEvent } from "@/lib/api";
@@ -27,7 +28,8 @@ export default async function EditEventPage({ params }: { params: Promise<{ even
             </span>
           </div>
         </div>
-        <TextField label="URL de imagen" name="imageUrl" defaultValue={event.imageUrl ?? ""} />
+        <input name="currentImageUrl" type="hidden" value={event.imageUrl ?? ""} />
+        <PhotoField label="Imagen de portada" name="imageFile" hint="Si no eliges una imagen nueva, se conservara la portada actual." />
         <TextField label="Titulo del evento" name="name" defaultValue={event.name} required />
         <TextArea label="Descripcion" name="description" defaultValue={event.description ?? ""} />
         <TextField label="Puntos de recompensa" name="pointsReward" type="number" defaultValue={event.pointsReward} min={1} required />
