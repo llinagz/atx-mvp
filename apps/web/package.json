@@ -8,6 +8,7 @@
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "lint": "eslint .",
     "smoke": "node scripts/smoke-web.cjs",
+    "test": "node --import tsx --test tests/*.test.ts",
     "test:auth": "node --import tsx --test tests/oauth-callback.test.ts"
   },
   "dependencies": {

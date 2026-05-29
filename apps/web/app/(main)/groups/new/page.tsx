@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { createGroupAction } from "@/lib/actions";
 import { Camera, Globe2, Rocket } from "lucide-react";
@@ -16,9 +17,9 @@ export default function NewGroupPage() {
         <div className="surface-card stack-tight" style={{ padding: 24, color: "var(--on-surface)" }}>
           <Camera color="var(--primary)" />
           <strong>Foto de portada</strong>
-          <span className="body-copy">Pega una URL publica temporal.</span>
+          <span className="body-copy">Elige una fotografia desde tu dispositivo.</span>
         </div>
-        <TextField label="URL de portada" name="imageUrl" placeholder="https://..." />
+        <PhotoField label="Foto de portada" name="imageFile" hint="Formatos de imagen habituales, como JPG, PNG o WebP." />
         <TextField label="Nombre del grupo" name="name" placeholder="Cumbres & Cafe" required />
         <TextArea label="Descripcion motivadora" name="description" placeholder="Que hace unico a este grupo?" />
         <div className="stats-grid">
