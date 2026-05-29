@@ -79,6 +79,7 @@ Notas:
 ## Verificacion
 
 - La preview redirige a `/login` si no hay sesion.
+- Para cuentas manuales de staging creadas en Supabase Auth, sigue [staging-test-users.md](D:/codex/projects/ATX/docs/staging-test-users.md). Deben estar confirmadas antes del login.
 - Tras iniciar sesion con Supabase, la preview carga `/home`, `/groups`, `/checkins` y `/profile`.
 - La web puede leer y escribir contra la API staging.
 - Las llamadas a la API incluyen `Authorization` y no dependen de `X-User-Id`.

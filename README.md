@@ -114,6 +114,8 @@ Sin estas URLs, Google puede autenticar correctamente pero devolver al usuario a
 
 Para entornos de desarrollo/staging, `supabase/seed.sql` crea usuarios y datos demo. `supabase/backend-role.sql` documenta el rol privado recomendado para la API: un login `atx_backend` con permisos limitados a tablas ATX. Sustituye el placeholder de password antes de ejecutarlo y no lo commits.
 
+Para probar staging con cuentas limpias creadas a mano en Supabase Auth, sigue [docs/staging-test-users.md](D:/codex/projects/ATX/docs/staging-test-users.md). Esas cuentas pueden iniciar sesion por email/password, pero no heredan grupos ni ranking del dataset demo sembrado en `supabase/seed.sql`.
+
 Para conectar la API a Supabase, configura en el entorno del backend una cadena Postgres privada. La API no arranca sin una de estas variables: `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`. Puedes usar formato URL `postgresql://...` o formato Npgsql `Host=...;Port=...`.
 
 ```powershell
