@@ -90,7 +90,6 @@ internal sealed class CheckInService : ICheckInService
         var feed = await checkIns.GetByGroupIdsAsync(userGroups.Select(group => group.Id).ToArray(), cancellationToken);
 
         return (await Task.WhenAll(feed
-                .Where(checkIn => checkIn.UserId != currentUser.UserId)
                 .OrderByDescending(checkIn => checkIn.CreatedAt)
                 .Select(checkIn => MapCheckInAsync(checkIn, cancellationToken))))
             .ToArray();

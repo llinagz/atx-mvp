@@ -115,7 +115,7 @@ export async function deleteEventAction(eventId: string, groupId: string) {
 
 export async function createCheckInAction(eventId: string, formData: FormData) {
   await createCheckIn(eventId, {
-    imageUrl: text(formData, "imageUrl")
+    imageUrl: await imageUrlFromFormData(formData, "imageFile")
   });
 
   revalidatePath("/home");
