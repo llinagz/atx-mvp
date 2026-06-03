@@ -1,15 +1,18 @@
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/TextField";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { createCheckInAction } from "@/lib/actions";
-import { fallbackImage, getEvent } from "@/lib/api";
-import { Camera, RefreshCw, Send } from "lucide-react";
+import { fallbackImage, getEvent, getGroup, isAdminRole } from "@/lib/api";
+import { Pencil, RefreshCw, Send } from "lucide-react";
+import Link from "next/link";
 
 export default async function CheckInCapturePage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const event = await getEvent(eventId);
+  const group = await getGroup(event.groupId);
   const publishAction = createCheckInAction.bind(null, event.id);
   const previewImage = event.imageUrl ?? fallbackImage(event.id);
+  const canEditEvent = isAdminRole(group.group.role);
 
   return (
     <div className="stack">
@@ -28,7 +31,7 @@ export default async function CheckInCapturePage({ params }: { params: Promise<{
               <span className="badge badge-primary">+{event.pointsReward} PTS</span>
             </div>
           </section>
-          <TextField label="URL de foto" name="imageUrl" defaultValue={previewImage} required />
+          <PhotoField label="Tu foto del check-in" name="imageFile" required hint="Selecciona una imagen desde tu galeria para validar tu asistencia." />
           <div className="stats-grid">
             <button className="btn btn-secondary" type="reset">
               <RefreshCw size={18} /> Rehacer
@@ -37,9 +40,11 @@ export default async function CheckInCapturePage({ params }: { params: Promise<{
               <Send size={18} /> Publicar
             </Button>
           </div>
-          <button className="btn btn-ghost" type="button" disabled>
-            <Camera size={18} /> Camara en rama Storage
-          </button>
+          {canEditEvent ? (
+            <Link className="btn btn-secondary" href={`/events/${event.id}/edit`}>
+              <Pencil size={18} /> Editar evento
+            </Link>
+          ) : null}
         </form>
       </div>
     </div>

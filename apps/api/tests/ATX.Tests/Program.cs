@@ -24,7 +24,8 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("services allow creator to delete group permanently", ServiceDeleteGroup),
     ("services approve after two positive peer votes and award points once", ServiceApprovalFlow),
     ("services block duplicate votes", ServiceDuplicateVote),
-    ("services block self validation", ServiceSelfVote)
+    ("services block self validation", ServiceSelfVote),
+    ("services include own check-ins in feed", ServiceFeedIncludesOwnCheckIns)
 };
 
 foreach (var test in tests)
@@ -201,6 +202,17 @@ static async Task ServiceSelfVote()
     await AssertThrowsAsync<AtxException>(
         () => checkIns.CastValidationAsync(Guid.Parse("12121212-1212-1212-1212-121212121212"), new CastValidationRequest(true), CancellationToken.None),
         "self vote should be rejected");
+}
+
+static async Task ServiceFeedIncludesOwnCheckIns()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Adrian);
+    var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
+    var feed = await checkIns.GetFeedAsync(CancellationToken.None);
+
+    AssertEqual(true, feed.Any(item => item.Id == Guid.Parse("12121212-1212-1212-1212-121212121212")), "feed should include the current user's own check-in");
 }
 
 static ServiceProvider BuildProvider()

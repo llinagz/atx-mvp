@@ -1,12 +1,12 @@
 import { FeedClient } from "@/components/feed/FeedClient";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ButtonLink } from "@/components/ui/Button";
-import { getFeedCheckIns, getMyGroups } from "@/lib/api";
+import { getFeedCheckIns, getMe, getMyGroups } from "@/lib/api";
 import { Plus, PlusCircle, Users } from "lucide-react";
 import Image from "next/image";
 
 export default async function HomePage() {
-  const [feedCheckIns, groups] = await Promise.all([getFeedCheckIns(), getMyGroups()]);
+  const [feedCheckIns, groups, me] = await Promise.all([getFeedCheckIns(), getMyGroups(), getMe()]);
   const hasGroups = groups.length > 0;
 
   return (
@@ -20,7 +20,7 @@ export default async function HomePage() {
         </h1>
         <p className="body-copy">Feed de actividad para validar experiencias reales de tus grupos.</p>
       </section>
-      {hasGroups ? <FeedClient initialItems={feedCheckIns} /> : <HomeOnboardingEmptyState />}
+      {hasGroups ? <FeedClient initialItems={feedCheckIns} currentUserId={me.id} /> : <HomeOnboardingEmptyState />}
       {hasGroups ? (
         <ButtonLink href="/checkins" className="fab" aria-label="Nuevo check-in">
           <Plus />
