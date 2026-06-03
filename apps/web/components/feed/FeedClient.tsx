@@ -5,7 +5,7 @@ import { fallbackImage, formatShortDateTime, type CheckInDto } from "@/lib/api-s
 import { Check, ThumbsDown } from "lucide-react";
 import { useState } from "react";
 
-export function FeedClient({ initialItems }: { initialItems: CheckInDto[] }) {
+export function FeedClient({ initialItems, currentUserId }: { initialItems: CheckInDto[]; currentUserId: string }) {
   const [items, setItems] = useState(initialItems);
   const [resolved, setResolved] = useState<Record<string, string>>({});
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -62,14 +62,20 @@ export function FeedClient({ initialItems }: { initialItems: CheckInDto[] }) {
               <span className="badge">{item.status === "Pending" ? "Pendiente del grupo" : item.status}</span>
             </div>
           </div>
-          <div className="stats-grid">
-            <button className="btn btn-primary" type="button" onClick={() => vote(item.id, true)} disabled={Boolean(resolved[item.id]) || pendingId === item.id}>
-              <Check size={18} /> Validar
-            </button>
-            <button className="btn btn-secondary" type="button" onClick={() => vote(item.id, false)} disabled={Boolean(resolved[item.id]) || pendingId === item.id}>
-              <ThumbsDown size={18} /> Rechazar
-            </button>
-          </div>
+          {item.userId === currentUserId ? (
+            <p className="body-copy" style={{ color: "var(--secondary)" }}>
+              Tu publicacion ya esta visible en Home. Otros miembros del grupo pueden validarla.
+            </p>
+          ) : (
+            <div className="stats-grid">
+              <button className="btn btn-primary" type="button" onClick={() => vote(item.id, true)} disabled={Boolean(resolved[item.id]) || pendingId === item.id}>
+                <Check size={18} /> Validar
+              </button>
+              <button className="btn btn-secondary" type="button" onClick={() => vote(item.id, false)} disabled={Boolean(resolved[item.id]) || pendingId === item.id}>
+                <ThumbsDown size={18} /> Rechazar
+              </button>
+            </div>
+          )}
           {resolved[item.id] ? (
             <p className="body-copy" style={{ color: "var(--secondary)" }}>
               {resolved[item.id]}. La API mantiene el minimo de 2 votos.
