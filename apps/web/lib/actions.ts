@@ -5,6 +5,7 @@ import {
   createEvent,
   createGroup,
   createInvite,
+  deleteCheckIn,
   deleteGroup,
   deleteEvent,
   joinInvite,
@@ -121,4 +122,11 @@ export async function createCheckInAction(eventId: string, formData: FormData) {
   revalidatePath("/home");
   revalidatePath("/checkins");
   redirect("/home");
+}
+
+export async function deleteCheckInAction(checkInId: string) {
+  await deleteCheckIn(checkInId);
+
+  revalidatePath("/home");
+  revalidatePath("/checkins");
 }

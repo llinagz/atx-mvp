@@ -78,6 +78,7 @@ API:
 - `POST /api/events/{eventId}/checkins`
 - `GET /api/feed/checkins`
 - `POST /api/checkins/{checkInId}/validations`
+- `DELETE /api/checkins/{checkInId}`
 - `POST /api/checkins/expire`
 
 ## Comandos utiles

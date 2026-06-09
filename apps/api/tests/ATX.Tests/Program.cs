@@ -25,7 +25,11 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("services approve after two positive peer votes and award points once", ServiceApprovalFlow),
     ("services block duplicate votes", ServiceDuplicateVote),
     ("services block self validation", ServiceSelfVote),
-    ("services include own check-ins in feed", ServiceFeedIncludesOwnCheckIns)
+    ("services include own check-ins in feed", ServiceFeedIncludesOwnCheckIns),
+    ("services allow author to delete pending own check-in", ServiceDeleteOwnPendingCheckIn),
+    ("services block deleting someone else's check-in", ServiceDeleteOtherUsersCheckIn),
+    ("services block deleting resolved check-ins", ServiceDeleteResolvedCheckIn),
+    ("in-memory repository removes check-ins and votes", RepositoryDeleteCheckInRemovesVotes)
 };
 
 foreach (var test in tests)
@@ -213,6 +217,64 @@ static async Task ServiceFeedIncludesOwnCheckIns()
     var feed = await checkIns.GetFeedAsync(CancellationToken.None);
 
     AssertEqual(true, feed.Any(item => item.Id == Guid.Parse("12121212-1212-1212-1212-121212121212")), "feed should include the current user's own check-in");
+}
+
+static async Task ServiceDeleteOwnPendingCheckIn()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Adrian);
+    var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
+
+    await checkIns.DeleteCheckInAsync(Guid.Parse("12121212-1212-1212-1212-121212121212"), CancellationToken.None);
+
+    var feed = await checkIns.GetFeedAsync(CancellationToken.None);
+    AssertEqual(false, feed.Any(item => item.Id == Guid.Parse("12121212-1212-1212-1212-121212121212")), "deleted pending check-in should disappear from feed");
+}
+
+static async Task ServiceDeleteOtherUsersCheckIn()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => checkIns.DeleteCheckInAsync(Guid.Parse("12121212-1212-1212-1212-121212121212"), CancellationToken.None),
+        "users should not be able to delete someone else's check-in");
+}
+
+static async Task ServiceDeleteResolvedCheckIn()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Carlos);
+    var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => checkIns.DeleteCheckInAsync(Guid.Parse("56565656-5656-5656-5656-565656565656"), CancellationToken.None),
+        "resolved check-ins should not be deletable");
+}
+
+static async Task RepositoryDeleteCheckInRemovesVotes()
+{
+    var store = new InMemoryAtxStore();
+    var repository = new InMemoryCheckInRepository(store);
+    var checkInId = Guid.Parse("34343434-3434-3434-3434-343434343434");
+
+    await repository.AddVoteAsync(new ValidationVote
+    {
+        Id = Guid.NewGuid(),
+        CheckInId = checkInId,
+        ValidatorId = DemoIds.Marcos,
+        IsPositive = true,
+        CreatedAt = DateTimeOffset.UtcNow
+    }, CancellationToken.None);
+
+    await repository.DeleteAsync(checkInId, CancellationToken.None);
+
+    AssertEqual(null, await repository.GetByIdAsync(checkInId, CancellationToken.None), "deleted check-in should not exist");
+    AssertEqual(0, (await repository.GetVotesAsync(checkInId, CancellationToken.None)).Count, "deleting a check-in should remove its votes in memory");
 }
 
 static ServiceProvider BuildProvider()
