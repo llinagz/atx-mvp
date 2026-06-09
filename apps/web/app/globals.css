@@ -494,6 +494,94 @@ img {
   object-fit: cover;
 }
 
+.help-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: end center;
+  padding: 18px;
+  background:
+    radial-gradient(circle at top, rgba(255, 145, 77, 0.16), transparent 22rem),
+    rgba(7, 8, 10, 0.72);
+  backdrop-filter: blur(18px);
+}
+
+.help-modal {
+  position: relative;
+  width: min(100%, 480px);
+  max-height: min(88dvh, 760px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background:
+    radial-gradient(circle at top right, rgba(131, 151, 255, 0.18), transparent 12rem),
+    radial-gradient(circle at top left, rgba(255, 145, 77, 0.14), transparent 14rem),
+    rgba(17, 20, 22, 0.92);
+}
+
+.help-modal-hero,
+.help-manual-summary,
+.help-manual-cta {
+  display: grid;
+  gap: 14px;
+}
+
+.help-modal-hero {
+  margin-bottom: 18px;
+}
+
+.help-modal-close {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.help-steps {
+  display: grid;
+  gap: 12px;
+}
+
+.help-step-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 22px;
+  background: rgba(23, 26, 28, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.help-step-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, rgba(255, 145, 77, 0.22), rgba(131, 151, 255, 0.14));
+  color: var(--primary);
+}
+
+.help-step-index {
+  color: rgba(255, 255, 255, 0.26);
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+}
+
+.help-manual-summary {
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.help-manual-cta {
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 145, 77, 0.12), rgba(131, 151, 255, 0.08));
+}
+
 .photo-stage::after {
   content: "";
   position: absolute;
@@ -528,5 +616,18 @@ img {
   .app-shell,
   .auth-shell {
     border-inline: 1px solid rgba(255, 255, 255, 0.04);
+  }
+}
+
+@media (max-width: 640px) {
+  .help-modal-backdrop {
+    padding: 12px;
+    place-items: end stretch;
+  }
+
+  .help-modal {
+    width: 100%;
+    max-height: 84dvh;
+    padding: 18px;
   }
 }
