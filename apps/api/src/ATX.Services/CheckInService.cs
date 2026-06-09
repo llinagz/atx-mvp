@@ -141,6 +141,24 @@ internal sealed class CheckInService : ICheckInService
         return await MapCheckInAsync(checkIn, cancellationToken);
     }
 
+    public async Task DeleteCheckInAsync(Guid checkInId, CancellationToken cancellationToken)
+    {
+        var checkIn = await checkIns.GetByIdAsync(checkInId, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.NotFound, "checkin.not_found", "Check-in was not found.");
+
+        if (checkIn.UserId != currentUser.UserId)
+        {
+            throw new AtxException(AtxErrorKind.Forbidden, "checkin.not_owner", "You can only delete your own check-in.");
+        }
+
+        if (checkIn.Status != CheckInStatus.Pending)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "checkin.delete_only_pending", "Only pending check-ins can be deleted.");
+        }
+
+        await checkIns.DeleteAsync(checkInId, cancellationToken);
+    }
+
     public async Task<int> ExpirePendingAsync(CancellationToken cancellationToken)
     {
         var pending = await checkIns.GetByStatusAsync(CheckInStatus.Pending, cancellationToken);

@@ -62,6 +62,17 @@ internal sealed class InMemoryCheckInRepository : ICheckInRepository
         return Task.CompletedTask;
     }
 
+    public Task DeleteAsync(Guid checkInId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            store.CheckIns.RemoveAll(checkIn => checkIn.Id == checkInId);
+            store.Votes.RemoveAll(vote => vote.CheckInId == checkInId);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyCollection<ValidationVote>> GetVotesAsync(Guid checkInId, CancellationToken cancellationToken)
     {
         lock (store.Sync)

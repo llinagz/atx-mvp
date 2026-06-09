@@ -83,6 +83,16 @@ internal sealed class PostgresCheckInRepository : ICheckInRepository
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    public async Task DeleteAsync(Guid checkInId, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            delete from public.check_ins
+            where id = @checkInId
+            """);
+        command.Parameters.AddWithValue("checkInId", checkInId);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyCollection<ValidationVote>> GetVotesAsync(Guid checkInId, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""

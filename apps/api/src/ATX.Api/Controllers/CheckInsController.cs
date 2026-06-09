@@ -28,6 +28,12 @@ public sealed class CheckInsController : ControllerBase
         return checkIns.CastValidationAsync(checkInId, request, cancellationToken);
     }
 
+    [HttpDelete("{checkInId:guid}")]
+    public Task Delete(Guid checkInId, CancellationToken cancellationToken)
+    {
+        return checkIns.DeleteCheckInAsync(checkInId, cancellationToken);
+    }
+
     [HttpPost("expire")]
     public async Task<object> ExpirePending(CancellationToken cancellationToken)
     {
