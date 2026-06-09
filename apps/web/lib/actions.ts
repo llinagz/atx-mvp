@@ -10,12 +10,14 @@ import {
   deleteEvent,
   leaveGroup,
   joinInvite,
+  updateGroupMemberPoints,
   updateGroupMemberRole,
   updateEvent,
   updateGroup,
   upsertProfile
 } from "@/lib/api";
 import { imageUrlFromFormData } from "@/lib/form-images";
+import { normalizeTotalPointsInput } from "@/lib/member-points";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "./action-state";
@@ -188,6 +190,28 @@ export async function updateGroupMemberRoleAction(groupId: string, userId: strin
     return {
       status: "success",
       message: "Rol actualizado."
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message: messageFromError(error)
+    };
+  }
+}
+
+export async function updateGroupMemberPointsAction(groupId: string, userId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await updateGroupMemberPoints(groupId, userId, {
+      totalPoints: normalizeTotalPointsInput(text(formData, "totalPoints"), Number.parseInt(text(formData, "currentTotalPoints"), 10))
+    });
+
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${groupId}`);
+    revalidatePath(`/groups/${groupId}/settings`);
+
+    return {
+      status: "success",
+      message: "Puntos corregidos."
     };
   } catch (error) {
     return {

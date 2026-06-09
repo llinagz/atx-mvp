@@ -33,6 +33,9 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("in-memory repository removes check-ins and votes", RepositoryDeleteCheckInRemovesVotes),
     ("services validate profile username", ServiceProfileRejectsShortUsername),
     ("services reject duplicate usernames", ServiceProfileRejectsDuplicateUsername),
+    ("services let creator and admins adjust member points", ServiceAdminsAdjustMemberPoints),
+    ("services block members from adjusting member points", ServiceNonAdminsCannotAdjustMemberPoints),
+    ("services clamp adjusted member points to zero", ServiceAdjustMemberPointsClampsToZero),
     ("services let creator promote and demote administrators", ServiceCreatorUpdatesMemberRoles),
     ("services block non-creators from changing roles", ServiceNonCreatorCannotChangeRoles),
     ("services let members leave groups", ServiceMemberCanLeaveGroup),
@@ -332,6 +335,54 @@ static async Task ServiceProfileRejectsDuplicateUsername()
     await AssertThrowsAsync<AtxException>(
         () => profiles.UpsertMeAsync(new UpsertProfileRequest("marta_r", "Marcos", null, "Madrid"), CancellationToken.None),
         "duplicate usernames should be rejected");
+}
+
+static async Task ServiceAdminsAdjustMemberPoints()
+{
+    var provider = BuildProvider();
+
+    await using (var creatorScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = creatorScope.ServiceProvider.GetRequiredService<IGroupService>();
+        var updated = await groups.AdjustMemberPointsAsync(DemoIds.NightOwls, DemoIds.Adrian, new AdjustMemberPointsRequest(1500), CancellationToken.None);
+        AssertEqual(1500, updated.TotalPoints, "creator should be able to set a member total");
+    }
+
+    await using (var promoteScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = promoteScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Marta, new UpdateMemberRoleRequest(MemberRole.Administrator), CancellationToken.None);
+    }
+
+    await using (var adminScope = CreateUserScope(provider, DemoIds.Marta))
+    {
+        var groups = adminScope.ServiceProvider.GetRequiredService<IGroupService>();
+        var updated = await groups.AdjustMemberPointsAsync(DemoIds.NightOwls, DemoIds.Marcos, new AdjustMemberPointsRequest(4300), CancellationToken.None);
+        AssertEqual(4300, updated.TotalPoints, "administrator should be able to set the creator total");
+    }
+}
+
+static async Task ServiceNonAdminsCannotAdjustMemberPoints()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Adrian);
+    var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => groups.AdjustMemberPointsAsync(DemoIds.NightOwls, DemoIds.Marcos, new AdjustMemberPointsRequest(5000), CancellationToken.None),
+        "members should not be able to adjust group points");
+}
+
+static async Task ServiceAdjustMemberPointsClampsToZero()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+    var updated = await groups.AdjustMemberPointsAsync(DemoIds.NightOwls, DemoIds.Adrian, new AdjustMemberPointsRequest(-20), CancellationToken.None);
+
+    AssertEqual(0, updated.TotalPoints, "adjusted totals should not go below zero");
 }
 
 static async Task ServiceCreatorUpdatesMemberRoles()
