@@ -58,6 +58,7 @@ Frontend:
 - `/events/new`
 - `/events/[eventId]/edit`
 - `/profile`
+  - ahora permite editar `username` y `city`
 
 API:
 
@@ -69,6 +70,8 @@ API:
 - `GET /api/groups/{groupId}`
 - `PATCH /api/groups/{groupId}`
 - `POST /api/groups/{groupId}/invites`
+- `PATCH /api/groups/{groupId}/members/{userId}/role`
+- `POST /api/groups/{groupId}/leave`
 - `POST /api/invites/{code}/join`
 - `GET /api/groups/{groupId}/events`
 - `POST /api/groups/{groupId}/events`

@@ -469,6 +469,16 @@ img {
   line-height: 1.45;
 }
 
+.auth-message-success {
+  border-color: rgba(131, 151, 255, 0.28);
+  background: rgba(131, 151, 255, 0.12);
+}
+
+.auth-message-error {
+  border-color: rgba(255, 115, 81, 0.28);
+  background: rgba(255, 115, 81, 0.12);
+}
+
 .photo-stage {
   position: relative;
   overflow: hidden;

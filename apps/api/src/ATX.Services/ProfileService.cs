@@ -36,14 +36,14 @@ internal sealed class ProfileService : IProfileService
 
     public async Task<ProfileDto> UpsertMeAsync(UpsertProfileRequest request, CancellationToken cancellationToken)
     {
-        var username = RequireText(request.Username, "username");
+        var username = NormalizeUsername(request.Username);
         var profile = new Profile
         {
             Id = currentUser.UserId,
             Username = username,
             FullName = request.FullName,
             AvatarUrl = request.AvatarUrl,
-            City = request.City,
+            City = NormalizeOptionalText(request.City, "city", 80),
             UpdatedAt = clock.UtcNow
         };
 
@@ -57,7 +57,7 @@ internal sealed class ProfileService : IProfileService
         var profile = new Profile
         {
             Id = currentUser.UserId,
-            Username = fallbackUsername,
+            Username = NormalizeUsername(fallbackUsername),
             FullName = currentUser.Email,
             UpdatedAt = clock.UtcNow
         };
@@ -80,13 +80,46 @@ internal sealed class ProfileService : IProfileService
         return new ProfileDto(profile.Id, profile.Username, profile.FullName, profile.AvatarUrl, profile.City, totalPoints);
     }
 
-    private static string RequireText(string value, string field)
+    private static string NormalizeUsername(string value)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        var normalized = NormalizeWhitespace(value);
+
+        if (string.IsNullOrWhiteSpace(normalized))
         {
-            throw new ATX.Domain.Common.AtxException(ATX.Domain.Common.AtxErrorKind.Validation, "validation.required", $"{field} is required.");
+            throw new ATX.Domain.Common.AtxException(ATX.Domain.Common.AtxErrorKind.Validation, "validation.required", "username is required.");
         }
 
-        return value.Trim();
+        if (normalized.Length < 3)
+        {
+            throw new ATX.Domain.Common.AtxException(ATX.Domain.Common.AtxErrorKind.Validation, "profile.username_short", "Username must have at least 3 characters.");
+        }
+
+        if (normalized.Length > 24)
+        {
+            throw new ATX.Domain.Common.AtxException(ATX.Domain.Common.AtxErrorKind.Validation, "profile.username_long", "Username can have at most 24 characters.");
+        }
+
+        return normalized;
+    }
+
+    private static string? NormalizeOptionalText(string? value, string field, int maxLength)
+    {
+        var normalized = NormalizeWhitespace(value);
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return null;
+        }
+
+        if (normalized.Length > maxLength)
+        {
+            throw new ATX.Domain.Common.AtxException(ATX.Domain.Common.AtxErrorKind.Validation, $"profile.{field}_long", $"{field} can have at most {maxLength} characters.");
+        }
+
+        return normalized;
+    }
+
+    private static string NormalizeWhitespace(string? value)
+    {
+        return string.Join(' ', (value ?? string.Empty).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 }

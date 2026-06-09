@@ -2,6 +2,7 @@ import { CrewCard } from "@/components/crew/CrewCard";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { fallbackImage, getMe, getMyGroups } from "@/lib/api";
 import { Bolt, Medal, Star } from "lucide-react";
+import { ProfileForm } from "./ProfileForm";
 
 export default async function ProfilePage() {
   const [me, crews] = await Promise.all([getMe(), getMyGroups()]);
@@ -32,6 +33,13 @@ export default async function ProfilePage() {
             <span className="body-copy">Grupos activos</span>
           </div>
         </div>
+      </section>
+      <section className="stack">
+        <div className="between">
+          <h2 className="section-title">Editar perfil</h2>
+          <span className="badge badge-secondary">Visible en grupos y ranking</span>
+        </div>
+        <ProfileForm me={me} />
       </section>
       <section className="stack">
         <div className="between">
