@@ -127,6 +127,39 @@ internal sealed class InMemoryGroupRepository : IGroupRepository
         return Task.CompletedTask;
     }
 
+    public Task RemoveMemberAsync(Guid groupId, Guid userId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            store.Members.RemoveAll(member => member.GroupId == groupId && member.UserId == userId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task TransferCreatorAndRemoveMemberAsync(Guid groupId, Guid currentCreatorUserId, Guid newCreatorUserId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            var groupIndex = store.Groups.FindIndex(group => group.Id == groupId);
+            if (groupIndex < 0)
+            {
+                return Task.CompletedTask;
+            }
+
+            var nextCreatorIndex = store.Members.FindIndex(member => member.GroupId == groupId && member.UserId == newCreatorUserId);
+            if (nextCreatorIndex >= 0)
+            {
+                store.Members[nextCreatorIndex].Role = ATX.Domain.Enums.MemberRole.Creator;
+            }
+
+            store.Members.RemoveAll(member => member.GroupId == groupId && member.UserId == currentCreatorUserId);
+            store.Groups[groupIndex].CreatorId = newCreatorUserId;
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task AddInviteAsync(GroupInvite invite, CancellationToken cancellationToken)
     {
         lock (store.Sync)

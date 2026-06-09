@@ -22,4 +22,8 @@ public interface IGroupService
     Task<GroupDto> JoinByInviteAsync(string code, CancellationToken cancellationToken);
 
     Task<GroupMemberDto> AdjustMemberPointsAsync(Guid groupId, Guid userId, AdjustMemberPointsRequest request, CancellationToken cancellationToken);
+
+    Task<GroupMemberDto> UpdateMemberRoleAsync(Guid groupId, Guid userId, UpdateMemberRoleRequest request, CancellationToken cancellationToken);
+
+    Task LeaveGroupAsync(Guid groupId, LeaveGroupRequest request, CancellationToken cancellationToken);
 }

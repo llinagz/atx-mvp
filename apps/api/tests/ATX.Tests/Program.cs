@@ -22,6 +22,7 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("domain keeps unresolved ties pending", DomainTieStaysPending),
     ("domain expires pending check-ins after 24h", DomainExpiration),
     ("services allow creator to delete group permanently", ServiceDeleteGroup),
+    ("services delete related events and check-ins with the group", ServiceDeleteGroupRemovesRelatedData),
     ("services approve after two positive peer votes and award points once", ServiceApprovalFlow),
     ("services block duplicate votes", ServiceDuplicateVote),
     ("services block self validation", ServiceSelfVote),
@@ -29,7 +30,16 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("services allow author to delete pending own check-in", ServiceDeleteOwnPendingCheckIn),
     ("services block deleting someone else's check-in", ServiceDeleteOtherUsersCheckIn),
     ("services block deleting resolved check-ins", ServiceDeleteResolvedCheckIn),
-    ("in-memory repository removes check-ins and votes", RepositoryDeleteCheckInRemovesVotes)
+    ("in-memory repository removes check-ins and votes", RepositoryDeleteCheckInRemovesVotes),
+    ("services validate profile username", ServiceProfileRejectsShortUsername),
+    ("services reject duplicate usernames", ServiceProfileRejectsDuplicateUsername),
+    ("services let creator promote and demote administrators", ServiceCreatorUpdatesMemberRoles),
+    ("services block non-creators from changing roles", ServiceNonCreatorCannotChangeRoles),
+    ("services let members leave groups", ServiceMemberCanLeaveGroup),
+    ("services require transfer when creator leaves", ServiceCreatorMustTransferToLeave),
+    ("services block creator transfer to non-admins", ServiceCreatorCannotTransferToNonAdmin),
+    ("services transfer creator and remove prior member", ServiceCreatorCanTransferAndLeave),
+    ("services block last creator from leaving", ServiceCreatorCannotLeaveAsLastMember)
 };
 
 foreach (var test in tests)
@@ -183,6 +193,29 @@ static async Task ServiceDeleteGroup()
     AssertEqual(false, createdGroups.Any(group => group.Id == DemoIds.Senderistas), "deleted group should not appear in created groups");
 }
 
+static async Task ServiceDeleteGroupRemovesRelatedData()
+{
+    var provider = BuildProvider();
+
+    await using (var scope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.DeleteGroupAsync(DemoIds.Senderistas, CancellationToken.None);
+    }
+
+    await using (var verifyScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var events = verifyScope.ServiceProvider.GetRequiredService<IEventRepository>();
+        var checkIns = verifyScope.ServiceProvider.GetRequiredService<ICheckInRepository>();
+
+        var remainingEvents = await events.GetByGroupIdAsync(DemoIds.Senderistas, CancellationToken.None);
+        var remainingCheckIns = await checkIns.GetByGroupIdsAsync([DemoIds.Senderistas], CancellationToken.None);
+
+        AssertEqual(0, remainingEvents.Count, "deleting a group should remove its events");
+        AssertEqual(0, remainingCheckIns.Count, "deleting a group should remove its check-ins");
+    }
+}
+
 static async Task ServiceDuplicateVote()
 {
     var provider = BuildProvider();
@@ -275,6 +308,149 @@ static async Task RepositoryDeleteCheckInRemovesVotes()
 
     AssertEqual(null, await repository.GetByIdAsync(checkInId, CancellationToken.None), "deleted check-in should not exist");
     AssertEqual(0, (await repository.GetVotesAsync(checkInId, CancellationToken.None)).Count, "deleting a check-in should remove its votes in memory");
+}
+
+static async Task ServiceProfileRejectsShortUsername()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var profiles = scope.ServiceProvider.GetRequiredService<IProfileService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => profiles.UpsertMeAsync(new UpsertProfileRequest("ab", "Marcos", null, "Madrid"), CancellationToken.None),
+        "username shorter than 3 characters should be rejected");
+}
+
+static async Task ServiceProfileRejectsDuplicateUsername()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var profiles = scope.ServiceProvider.GetRequiredService<IProfileService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => profiles.UpsertMeAsync(new UpsertProfileRequest("marta_r", "Marcos", null, "Madrid"), CancellationToken.None),
+        "duplicate usernames should be rejected");
+}
+
+static async Task ServiceCreatorUpdatesMemberRoles()
+{
+    var provider = BuildProvider();
+
+    await using var promoteScope = CreateUserScope(provider, DemoIds.Marcos);
+    var groups = promoteScope.ServiceProvider.GetRequiredService<IGroupService>();
+    var promoted = await groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Adrian, new UpdateMemberRoleRequest(MemberRole.Administrator), CancellationToken.None);
+    AssertEqual(MemberRole.Administrator, promoted.Role, "creator should be able to promote a member to administrator");
+
+    var demoted = await groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Adrian, new UpdateMemberRoleRequest(MemberRole.Member), CancellationToken.None);
+    AssertEqual(MemberRole.Member, demoted.Role, "creator should be able to demote an administrator back to member");
+}
+
+static async Task ServiceNonCreatorCannotChangeRoles()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Adrian);
+    var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Marta, new UpdateMemberRoleRequest(MemberRole.Administrator), CancellationToken.None),
+        "non-creators should not be able to update member roles");
+}
+
+static async Task ServiceMemberCanLeaveGroup()
+{
+    var provider = BuildProvider();
+
+    await using (var scope = CreateUserScope(provider, DemoIds.Adrian))
+    {
+        var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.LeaveGroupAsync(DemoIds.NightOwls, new LeaveGroupRequest(null), CancellationToken.None);
+    }
+
+    await using (var verifyScope = CreateUserScope(provider, DemoIds.Adrian))
+    {
+        var groups = verifyScope.ServiceProvider.GetRequiredService<IGroupService>();
+        var memberships = await groups.GetMyGroupsAsync(CancellationToken.None);
+        AssertEqual(false, memberships.Any(group => group.Id == DemoIds.NightOwls), "member should no longer belong to the group after leaving");
+    }
+}
+
+static async Task ServiceCreatorMustTransferToLeave()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => groups.LeaveGroupAsync(DemoIds.NightOwls, new LeaveGroupRequest(null), CancellationToken.None),
+        "creator should need to choose an administrator before leaving");
+}
+
+static async Task ServiceCreatorCannotTransferToNonAdmin()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => groups.LeaveGroupAsync(DemoIds.NightOwls, new LeaveGroupRequest(DemoIds.Adrian), CancellationToken.None),
+        "creator should not transfer ownership to a non-administrator");
+}
+
+static async Task ServiceCreatorCanTransferAndLeave()
+{
+    var provider = BuildProvider();
+
+    await using (var promoteScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = promoteScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Marta, new UpdateMemberRoleRequest(MemberRole.Administrator), CancellationToken.None);
+        await groups.LeaveGroupAsync(DemoIds.NightOwls, new LeaveGroupRequest(DemoIds.Marta), CancellationToken.None);
+    }
+
+    await using (var newCreatorScope = CreateUserScope(provider, DemoIds.Marta))
+    {
+        var groups = newCreatorScope.ServiceProvider.GetRequiredService<IGroupService>();
+        var detail = await groups.GetGroupAsync(DemoIds.NightOwls, CancellationToken.None);
+        AssertEqual(DemoIds.Marta, detail.Group.CreatorId, "selected administrator should become the new creator");
+        AssertEqual(MemberRole.Creator, detail.Members.Single(member => member.UserId == DemoIds.Marta).Role, "selected administrator membership should become creator");
+        AssertEqual(false, detail.Members.Any(member => member.UserId == DemoIds.Marcos), "previous creator should no longer be a member after leaving");
+    }
+}
+
+static async Task ServiceCreatorCannotLeaveAsLastMember()
+{
+    var provider = BuildProvider();
+
+    await using (var creatorScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = creatorScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Marta, new UpdateMemberRoleRequest(MemberRole.Administrator), CancellationToken.None);
+    }
+
+    await using (var adrianScope = CreateUserScope(provider, DemoIds.Adrian))
+    {
+        var groups = adrianScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.LeaveGroupAsync(DemoIds.NightOwls, new LeaveGroupRequest(null), CancellationToken.None);
+    }
+
+    await using (var martaScope = CreateUserScope(provider, DemoIds.Marta))
+    {
+        var groups = martaScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.LeaveGroupAsync(DemoIds.NightOwls, new LeaveGroupRequest(null), CancellationToken.None);
+    }
+
+    await using (var creatorScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = creatorScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await AssertThrowsAsync<AtxException>(
+            () => groups.LeaveGroupAsync(DemoIds.NightOwls, new LeaveGroupRequest(DemoIds.Marta), CancellationToken.None),
+            "creator should not be able to leave as the last remaining member");
+    }
 }
 
 static ServiceProvider BuildProvider()

@@ -8,13 +8,17 @@ import {
   deleteCheckIn,
   deleteGroup,
   deleteEvent,
+  leaveGroup,
   joinInvite,
+  updateGroupMemberRole,
   updateEvent,
-  updateGroup
+  updateGroup,
+  upsertProfile
 } from "@/lib/api";
 import { imageUrlFromFormData } from "@/lib/form-images";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { ActionState } from "./action-state";
 
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -29,6 +33,19 @@ function optionalText(formData: FormData, key: string) {
 function positiveInt(formData: FormData, key: string, fallback: number) {
   const parsed = Number.parseInt(text(formData, key), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function messageFromError(error: unknown) {
+  if (error instanceof Error) {
+    if (error.message.includes(":")) {
+      const [, detail] = error.message.split(/:\s+/, 2);
+      return detail || error.message;
+    }
+
+    return error.message;
+  }
+
+  return "No se pudo completar la accion.";
 }
 
 export async function createGroupAction(formData: FormData) {
@@ -129,4 +146,74 @@ export async function deleteCheckInAction(checkInId: string) {
 
   revalidatePath("/home");
   revalidatePath("/checkins");
+}
+
+export async function updateProfileAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await upsertProfile({
+      username: text(formData, "username"),
+      city: optionalText(formData, "city"),
+      fullName: optionalText(formData, "fullName"),
+      avatarUrl: optionalText(formData, "avatarUrl")
+    });
+
+    revalidatePath("/profile");
+    revalidatePath("/home");
+    revalidatePath("/groups");
+    revalidatePath("/events");
+    revalidatePath("/checkins");
+
+    return {
+      status: "success",
+      message: "Perfil actualizado."
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message: messageFromError(error)
+    };
+  }
+}
+
+export async function updateGroupMemberRoleAction(groupId: string, userId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await updateGroupMemberRole(groupId, userId, {
+      role: text(formData, "role")
+    });
+
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${groupId}`);
+    revalidatePath(`/groups/${groupId}/settings`);
+
+    return {
+      status: "success",
+      message: "Rol actualizado."
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message: messageFromError(error)
+    };
+  }
+}
+
+export async function leaveGroupAction(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await leaveGroup(groupId, {
+      transferCreatorToUserId: optionalText(formData, "transferCreatorToUserId")
+    });
+
+    revalidatePath("/groups");
+    revalidatePath("/events");
+    revalidatePath("/home");
+    revalidatePath("/checkins");
+    revalidatePath(`/groups/${groupId}`);
+  } catch (error) {
+    return {
+      status: "error",
+      message: messageFromError(error)
+    };
+  }
+
+  redirect("/groups");
 }

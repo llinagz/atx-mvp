@@ -1,3 +1,5 @@
+using ATX.Domain.Enums;
+
 namespace ATX.Application.Requests;
 
 public sealed record UpsertProfileRequest(string Username, string? FullName, string? AvatarUrl, string? City);
@@ -15,3 +17,7 @@ public sealed record CreateCheckInRequest(string ImageUrl);
 public sealed record CastValidationRequest(bool IsPositive);
 
 public sealed record AdjustMemberPointsRequest(int TotalPoints);
+
+public sealed record UpdateMemberRoleRequest(MemberRole Role);
+
+public sealed record LeaveGroupRequest(Guid? TransferCreatorToUserId);

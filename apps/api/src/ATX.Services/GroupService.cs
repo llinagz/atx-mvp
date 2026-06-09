@@ -169,6 +169,67 @@ internal sealed class GroupService : IGroupService
         return DtoMapper.ToDto(member, profile);
     }
 
+    public async Task<GroupMemberDto> UpdateMemberRoleAsync(Guid groupId, Guid userId, UpdateMemberRoleRequest request, CancellationToken cancellationToken)
+    {
+        var group = await RequireGroupAsync(groupId, cancellationToken);
+        await RequireCreatorAsync(group, cancellationToken);
+
+        if (group.CreatorId == userId)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "group.creator_role_locked", "The creator role can only be transferred when leaving the group.");
+        }
+
+        if (request.Role == MemberRole.Creator)
+        {
+            throw new AtxException(AtxErrorKind.Validation, "group.creator_transfer_required", "Use the leave flow to transfer the creator role.");
+        }
+
+        var member = await groups.GetMemberAsync(groupId, userId, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.NotFound, "member.not_found", "Member was not found.");
+
+        member.Role = request.Role;
+        await groups.UpdateMemberAsync(member, cancellationToken);
+
+        var profile = await profiles.GetByIdAsync(userId, cancellationToken);
+        return DtoMapper.ToDto(member, profile);
+    }
+
+    public async Task LeaveGroupAsync(Guid groupId, LeaveGroupRequest request, CancellationToken cancellationToken)
+    {
+        var group = await RequireGroupAsync(groupId, cancellationToken);
+        var member = await RequireMembershipAsync(groupId, currentUser.UserId, cancellationToken);
+        var members = await groups.GetMembersAsync(groupId, cancellationToken);
+
+        if (member.Role != MemberRole.Creator)
+        {
+            await groups.RemoveMemberAsync(groupId, currentUser.UserId, cancellationToken);
+            return;
+        }
+
+        if (members.Count <= 1)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "group.creator_cannot_leave_last_member", "Delete the group instead of leaving when you are the only member.");
+        }
+
+        var transferUserId = request.TransferCreatorToUserId
+            ?? throw new AtxException(AtxErrorKind.Validation, "group.creator_transfer_required", "Choose an administrator to receive the creator role before leaving.");
+
+        if (transferUserId == currentUser.UserId)
+        {
+            throw new AtxException(AtxErrorKind.Validation, "group.creator_transfer_self", "Choose another administrator before leaving.");
+        }
+
+        var nextCreator = members.FirstOrDefault(existing => existing.UserId == transferUserId)
+            ?? throw new AtxException(AtxErrorKind.NotFound, "member.not_found", "Member was not found.");
+
+        if (nextCreator.Role != MemberRole.Administrator)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "group.creator_transfer_requires_admin", "Promote a member to administrator before transferring the group.");
+        }
+
+        await groups.TransferCreatorAndRemoveMemberAsync(groupId, currentUser.UserId, transferUserId, cancellationToken);
+    }
+
     private async Task<IReadOnlyCollection<GroupDto>> MapGroupsAsync(IReadOnlyCollection<Group> source, CancellationToken cancellationToken)
     {
         var result = new List<GroupDto>();

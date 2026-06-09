@@ -7,6 +7,7 @@ import { deleteGroupAction, updateGroupAction } from "@/lib/actions";
 import { getGroup } from "@/lib/api";
 import { Camera, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { MembershipSettings } from "./MembershipSettings";
 
 export default async function GroupSettingsPage({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
@@ -14,52 +15,65 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
   const crew = detail.group;
   const saveAction = updateGroupAction.bind(null, crew.id);
   const removeAction = deleteGroupAction.bind(null, crew.id);
+  const canManage = crew.role === "Creator" || crew.role === "Administrator";
+  const canDelete = crew.role === "Creator";
 
   return (
     <div className="stack">
       <AppHeader backHref={`/groups/${crew.id}`} />
       <section className="stack-tight">
         <h1 className="screen-title">Configurar grupo</h1>
-        <p className="body-copy">Gestiona identidad, portada y eventos asociados.</p>
+        <p className="body-copy">
+          {canManage
+            ? "Gestiona identidad, portada, miembros y eventos asociados."
+            : "Revisa tu membresia y decide si quieres seguir formando parte del grupo."}
+        </p>
       </section>
-      <form action={saveAction} className="form-card stack">
-        <div className="surface-card stack-tight" style={{ padding: 22, color: "var(--on-surface)" }}>
-          <Camera color="var(--primary)" />
-          <strong>Cambiar portada</strong>
-          <p className="body-copy">Elige una nueva fotografia desde tu dispositivo.</p>
-        </div>
-        <input name="currentImageUrl" type="hidden" value={crew.imageUrl ?? ""} />
-        <PhotoField label="Foto de portada" name="imageFile" hint="Si no eliges una foto nueva, se conservara la portada actual." />
-        <TextField label="Nombre del grupo" name="name" defaultValue={crew.name} required />
-        <TextArea label="Descripcion" name="description" defaultValue={crew.description ?? ""} />
-        <div className="stats-grid">
-          <div className="stat-card">
-            <span className="stat-value">{crew.memberCount}</span>
-            <span className="body-copy">Miembros</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-value">{crew.activeEventCount}</span>
-            <span className="body-copy">Eventos</span>
-          </div>
-        </div>
-        <Button>Guardar cambios</Button>
-      </form>
-      <section className="stack">
-        <div className="between">
-          <h2 className="section-title">Eventos gestionados</h2>
-          <Link className="btn btn-ghost" href={`/events/new?groupId=${crew.id}`}>
-            <Plus size={16} /> Crear
-          </Link>
-        </div>
-        {detail.activeEvents.map((event) => (
-          <EventCard event={event} href={`/events/${event.id}/edit`} key={event.id} />
-        ))}
-      </section>
-      <form action={removeAction}>
-        <button className="btn btn-secondary" style={{ color: "var(--danger)", width: "100%" }} type="submit">
-          <Trash2 size={18} /> Eliminar grupo permanente
-        </button>
-      </form>
+      {canManage ? (
+        <>
+          <form action={saveAction} className="form-card stack">
+            <div className="surface-card stack-tight" style={{ padding: 22, color: "var(--on-surface)" }}>
+              <Camera color="var(--primary)" />
+              <strong>Cambiar portada</strong>
+              <p className="body-copy">Elige una nueva fotografia desde tu dispositivo.</p>
+            </div>
+            <input name="currentImageUrl" type="hidden" value={crew.imageUrl ?? ""} />
+            <PhotoField label="Foto de portada" name="imageFile" hint="Si no eliges una foto nueva, se conservara la portada actual." />
+            <TextField label="Nombre del grupo" name="name" defaultValue={crew.name} required />
+            <TextArea label="Descripcion" name="description" defaultValue={crew.description ?? ""} />
+            <div className="stats-grid">
+              <div className="stat-card">
+                <span className="stat-value">{crew.memberCount}</span>
+                <span className="body-copy">Miembros</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-value">{crew.activeEventCount}</span>
+                <span className="body-copy">Eventos</span>
+              </div>
+            </div>
+            <Button>Guardar cambios</Button>
+          </form>
+          <section className="stack">
+            <div className="between">
+              <h2 className="section-title">Eventos gestionados</h2>
+              <Link className="btn btn-ghost" href={`/events/new?groupId=${crew.id}`}>
+                <Plus size={16} /> Crear
+              </Link>
+            </div>
+            {detail.activeEvents.map((event) => (
+              <EventCard event={event} href={`/events/${event.id}/edit`} key={event.id} />
+            ))}
+          </section>
+        </>
+      ) : null}
+      <MembershipSettings creatorId={crew.creatorId} currentRole={crew.role} groupId={crew.id} members={detail.members} />
+      {canDelete ? (
+        <form action={removeAction}>
+          <button className="btn btn-secondary" style={{ color: "var(--danger)", width: "100%" }} type="submit">
+            <Trash2 size={18} /> Eliminar grupo permanente
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }

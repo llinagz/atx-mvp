@@ -1,4 +1,5 @@
 using ATX.Application.Repositories;
+using ATX.Domain.Common;
 using ATX.Domain.Entities;
 
 namespace ATX.Infrastructure.Persistence;
@@ -32,6 +33,13 @@ internal sealed class InMemoryProfileRepository : IProfileRepository
     {
         lock (store.Sync)
         {
+            if (store.Profiles.Any(existing =>
+                    existing.Id != profile.Id &&
+                    existing.Username.Equals(profile.Username, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new AtxException(AtxErrorKind.Conflict, "profile.username_taken", "This username is already in use.");
+            }
+
             var index = store.Profiles.FindIndex(existing => existing.Id == profile.Id);
             if (index >= 0)
             {
