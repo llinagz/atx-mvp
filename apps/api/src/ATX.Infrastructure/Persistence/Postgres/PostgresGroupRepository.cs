@@ -72,12 +72,70 @@ internal sealed class PostgresGroupRepository : IGroupRepository
 
     public async Task DeleteAsync(Guid groupId, CancellationToken cancellationToken)
     {
-        await using var command = dataSource.CreateCommand("""
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        // Delete dependents explicitly before the group row to avoid relying on
+        // cascading behavior across multiple related tables.
+        await using (var deleteVotes = new NpgsqlCommand("""
+            delete from public.validations
+            where check_in_id in (
+                select id
+                from public.check_ins
+                where group_id = @groupId
+            )
+            """, connection, transaction))
+        {
+            deleteVotes.Parameters.AddWithValue("groupId", groupId);
+            await deleteVotes.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var deleteCheckIns = new NpgsqlCommand("""
+            delete from public.check_ins
+            where group_id = @groupId
+            """, connection, transaction))
+        {
+            deleteCheckIns.Parameters.AddWithValue("groupId", groupId);
+            await deleteCheckIns.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var deleteEvents = new NpgsqlCommand("""
+            delete from public.events
+            where group_id = @groupId
+            """, connection, transaction))
+        {
+            deleteEvents.Parameters.AddWithValue("groupId", groupId);
+            await deleteEvents.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var deleteInvites = new NpgsqlCommand("""
+            delete from public.group_invites
+            where group_id = @groupId
+            """, connection, transaction))
+        {
+            deleteInvites.Parameters.AddWithValue("groupId", groupId);
+            await deleteInvites.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var deleteMembers = new NpgsqlCommand("""
+            delete from public.group_members
+            where group_id = @groupId
+            """, connection, transaction))
+        {
+            deleteMembers.Parameters.AddWithValue("groupId", groupId);
+            await deleteMembers.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var deleteGroup = new NpgsqlCommand("""
             delete from public.groups
             where id = @groupId
-            """);
-        command.Parameters.AddWithValue("groupId", groupId);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+            """, connection, transaction))
+        {
+            deleteGroup.Parameters.AddWithValue("groupId", groupId);
+            await deleteGroup.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<GroupMember?> GetMemberAsync(Guid groupId, Guid userId, CancellationToken cancellationToken)
@@ -135,6 +193,59 @@ internal sealed class PostgresGroupRepository : IGroupRepository
             """);
         AddMemberParameters(command, member);
         await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task RemoveMemberAsync(Guid groupId, Guid userId, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            delete from public.group_members
+            where group_id = @groupId and user_id = @userId
+            """);
+        command.Parameters.AddWithValue("groupId", groupId);
+        command.Parameters.AddWithValue("userId", userId);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task TransferCreatorAndRemoveMemberAsync(Guid groupId, Guid currentCreatorUserId, Guid newCreatorUserId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        await using (var updateGroup = new NpgsqlCommand("""
+            update public.groups
+            set creator_id = @newCreatorUserId
+            where id = @groupId and creator_id = @currentCreatorUserId
+            """, connection, transaction))
+        {
+            updateGroup.Parameters.AddWithValue("groupId", groupId);
+            updateGroup.Parameters.AddWithValue("currentCreatorUserId", currentCreatorUserId);
+            updateGroup.Parameters.AddWithValue("newCreatorUserId", newCreatorUserId);
+            await updateGroup.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var promoteMember = new NpgsqlCommand("""
+            update public.group_members
+            set role = @creatorRole
+            where group_id = @groupId and user_id = @newCreatorUserId
+            """, connection, transaction))
+        {
+            promoteMember.Parameters.AddWithValue("groupId", groupId);
+            promoteMember.Parameters.AddWithValue("newCreatorUserId", newCreatorUserId);
+            promoteMember.Parameters.AddWithValue("creatorRole", ATX.Domain.Enums.MemberRole.Creator.ToString());
+            await promoteMember.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var deleteCurrentMember = new NpgsqlCommand("""
+            delete from public.group_members
+            where group_id = @groupId and user_id = @currentCreatorUserId
+            """, connection, transaction))
+        {
+            deleteCurrentMember.Parameters.AddWithValue("groupId", groupId);
+            deleteCurrentMember.Parameters.AddWithValue("currentCreatorUserId", currentCreatorUserId);
+            await deleteCurrentMember.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task AddInviteAsync(GroupInvite invite, CancellationToken cancellationToken)

@@ -66,6 +66,18 @@ public sealed class GroupsController : ControllerBase
         return groups.AdjustMemberPointsAsync(groupId, userId, request, cancellationToken);
     }
 
+    [HttpPatch("{groupId:guid}/members/{userId:guid}/role")]
+    public Task<GroupMemberDto> UpdateMemberRole(Guid groupId, Guid userId, UpdateMemberRoleRequest request, CancellationToken cancellationToken)
+    {
+        return groups.UpdateMemberRoleAsync(groupId, userId, request, cancellationToken);
+    }
+
+    [HttpPost("{groupId:guid}/leave")]
+    public Task LeaveGroup(Guid groupId, LeaveGroupRequest request, CancellationToken cancellationToken)
+    {
+        return groups.LeaveGroupAsync(groupId, request, cancellationToken);
+    }
+
     [HttpGet("{groupId:guid}/events")]
     public Task<IReadOnlyCollection<EventDto>> GetEvents(Guid groupId, CancellationToken cancellationToken)
     {

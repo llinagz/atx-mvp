@@ -24,6 +24,10 @@ public interface IGroupRepository
 
     Task UpdateMemberAsync(GroupMember member, CancellationToken cancellationToken);
 
+    Task RemoveMemberAsync(Guid groupId, Guid userId, CancellationToken cancellationToken);
+
+    Task TransferCreatorAndRemoveMemberAsync(Guid groupId, Guid currentCreatorUserId, Guid newCreatorUserId, CancellationToken cancellationToken);
+
     Task AddInviteAsync(GroupInvite invite, CancellationToken cancellationToken);
 
     Task<GroupInvite?> GetInviteByCodeAsync(string code, CancellationToken cancellationToken);

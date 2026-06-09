@@ -11,10 +11,11 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ gr
   const detail = await getGroup(groupId);
   const crew = detail.group;
   const inviteAction = createInviteAction.bind(null, crew.id);
+  const canManage = crew.role === "Creator" || crew.role === "Administrator";
 
   return (
     <div className="stack">
-      <AppHeader backHref="/groups" settingsHref={`/groups/${crew.id}/settings`} />
+      <AppHeader backHref="/groups" settingsHref={canManage || crew.role === "Member" ? `/groups/${crew.id}/settings` : undefined} />
       <section className="media-card" style={{ minHeight: 260 }}>
         <img src={crew.imageUrl ?? fallbackImage(crew.id)} alt={crew.name} />
         <div className="media-content stack-tight">
@@ -24,13 +25,17 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ gr
         </div>
       </section>
       <div className="stats-grid">
-        <form action={inviteAction}>
-          <Button variant="secondary" style={{ width: "100%" }}>
-            <Send size={18} /> Invitar amigos
-          </Button>
-        </form>
+        {canManage ? (
+          <form action={inviteAction}>
+            <Button variant="secondary" style={{ width: "100%" }}>
+              <Send size={18} /> Invitar amigos
+            </Button>
+          </form>
+        ) : (
+          <div className="surface-card" style={{ minHeight: 52 }} />
+        )}
         <ButtonLink href={`/groups/${crew.id}/settings`} variant="ghost">
-          <Edit size={18} /> Modificar
+          <Edit size={18} /> {canManage ? "Modificar" : "Mi membresia"}
         </ButtonLink>
       </div>
       <RankingList members={detail.members} />
