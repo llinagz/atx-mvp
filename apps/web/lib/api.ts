@@ -151,6 +151,10 @@ export function createCheckIn(eventId: string, body: JsonBody) {
   return atxApi<CheckInDto>(`/events/${eventId}/checkins`, jsonInit("POST", body));
 }
 
+export function deleteCheckIn(checkInId: string) {
+  return atxApi<void>(`/checkins/${checkInId}`, { method: "DELETE" });
+}
+
 export function getFeedCheckIns() {
   return atxApi<CheckInDto[]>("/feed/checkins");
 }

@@ -1,14 +1,19 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
+import { deleteCheckInAction } from "@/lib/actions";
 import { castValidation } from "@/lib/api-client";
 import { fallbackImage, formatShortDateTime, type CheckInDto } from "@/lib/api-shared";
-import { Check, ThumbsDown } from "lucide-react";
-import { useState } from "react";
+import { Check, ThumbsDown, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 
 export function FeedClient({ initialItems, currentUserId }: { initialItems: CheckInDto[]; currentUserId: string }) {
   const [items, setItems] = useState(initialItems);
   const [resolved, setResolved] = useState<Record<string, string>>({});
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [isDeleting, startDeleteTransition] = useTransition();
+  const router = useRouter();
 
   async function vote(id: string, isPositive: boolean) {
     setPendingId(id);
@@ -26,6 +31,30 @@ export function FeedClient({ initialItems, currentUserId }: { initialItems: Chec
     } finally {
       setPendingId(null);
     }
+  }
+
+  function removeOwnPendingCheckIn(id: string) {
+    if (!window.confirm("¿Quieres eliminar este check-in pendiente? Esta accion no se puede deshacer.")) {
+      return;
+    }
+
+    setPendingId(id);
+    setResolved((current) => ({ ...current, [id]: "" }));
+
+    startDeleteTransition(async () => {
+      try {
+        await deleteCheckInAction(id);
+        setItems((current) => current.filter((item) => item.id !== id));
+        router.refresh();
+      } catch (error) {
+        setResolved((current) => ({
+          ...current,
+          [id]: error instanceof Error ? error.message : "No se pudo eliminar el check-in"
+        }));
+      } finally {
+        setPendingId(null);
+      }
+    });
   }
 
   return (
@@ -63,9 +92,23 @@ export function FeedClient({ initialItems, currentUserId }: { initialItems: Chec
             </div>
           </div>
           {item.userId === currentUserId ? (
-            <p className="body-copy" style={{ color: "var(--secondary)" }}>
-              Tu publicacion ya esta visible en Home. Otros miembros del grupo pueden validarla.
-            </p>
+            <div className="stack-tight">
+              <p className="body-copy" style={{ color: "var(--secondary)" }}>
+                Tu publicacion ya esta visible en Home. Otros miembros del grupo pueden validarla.
+              </p>
+              {item.status === "Pending" ? (
+                <div className="stats-grid">
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    onClick={() => removeOwnPendingCheckIn(item.id)}
+                    disabled={pendingId === item.id || isDeleting}
+                  >
+                    <Trash2 size={18} /> Eliminar check-in
+                  </Button>
+                </div>
+              ) : null}
+            </div>
           ) : (
             <div className="stats-grid">
               <button className="btn btn-primary" type="button" onClick={() => vote(item.id, true)} disabled={Boolean(resolved[item.id]) || pendingId === item.id}>

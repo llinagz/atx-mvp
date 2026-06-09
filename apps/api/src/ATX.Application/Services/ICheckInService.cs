@@ -13,5 +13,7 @@ public interface ICheckInService
 
     Task<CheckInDto> CastValidationAsync(Guid checkInId, CastValidationRequest request, CancellationToken cancellationToken);
 
+    Task DeleteCheckInAsync(Guid checkInId, CancellationToken cancellationToken);
+
     Task<int> ExpirePendingAsync(CancellationToken cancellationToken);
 }
