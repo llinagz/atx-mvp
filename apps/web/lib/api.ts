@@ -112,6 +112,10 @@ export function updateGroup(groupId: string, body: JsonBody) {
   return atxApi<GroupDto>(`/groups/${groupId}`, jsonInit("PATCH", body));
 }
 
+export function updateGroupMemberPoints(groupId: string, userId: string, body: JsonBody) {
+  return atxApi<GroupMemberDto>(`/groups/${groupId}/members/${userId}/points`, jsonInit("PATCH", body));
+}
+
 export function updateGroupMemberRole(groupId: string, userId: string, body: JsonBody) {
   return atxApi<GroupMemberDto>(`/groups/${groupId}/members/${userId}/role`, jsonInit("PATCH", body));
 }
