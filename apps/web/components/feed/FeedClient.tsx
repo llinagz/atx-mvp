@@ -11,12 +11,12 @@ import { useState, useTransition } from "react";
 export function FeedClient({ initialItems, currentUserId }: { initialItems: CheckInDto[]; currentUserId: string }) {
   const [items, setItems] = useState(initialItems);
   const [resolved, setResolved] = useState<Record<string, string>>({});
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingState, setPendingState] = useState<{ id: string; action: "approve" | "reject" | "delete" } | null>(null);
   const [isDeleting, startDeleteTransition] = useTransition();
   const router = useRouter();
 
   async function vote(id: string, isPositive: boolean) {
-    setPendingId(id);
+    setPendingState({ id, action: isPositive ? "approve" : "reject" });
     setResolved((current) => ({ ...current, [id]: "" }));
 
     try {
@@ -29,7 +29,7 @@ export function FeedClient({ initialItems, currentUserId }: { initialItems: Chec
         [id]: error instanceof Error ? error.message : "No se pudo registrar el voto"
       }));
     } finally {
-      setPendingId(null);
+      setPendingState(null);
     }
   }
 
@@ -38,7 +38,7 @@ export function FeedClient({ initialItems, currentUserId }: { initialItems: Chec
       return;
     }
 
-    setPendingId(id);
+    setPendingState({ id, action: "delete" });
     setResolved((current) => ({ ...current, [id]: "" }));
 
     startDeleteTransition(async () => {
@@ -52,7 +52,7 @@ export function FeedClient({ initialItems, currentUserId }: { initialItems: Chec
           [id]: error instanceof Error ? error.message : "No se pudo eliminar el check-in"
         }));
       } finally {
-        setPendingId(null);
+        setPendingState(null);
       }
     });
   }
@@ -102,7 +102,9 @@ export function FeedClient({ initialItems, currentUserId }: { initialItems: Chec
                     variant="secondary"
                     type="button"
                     onClick={() => removeOwnPendingCheckIn(item.id)}
-                    disabled={pendingId === item.id || isDeleting}
+                    disabled={isDeleting}
+                    loading={pendingState?.id === item.id && pendingState.action === "delete"}
+                    loadingText="Eliminando..."
                   >
                     <Trash2 size={18} /> Eliminar check-in
                   </Button>
@@ -111,12 +113,25 @@ export function FeedClient({ initialItems, currentUserId }: { initialItems: Chec
             </div>
           ) : (
             <div className="stats-grid">
-              <button className="btn btn-primary" type="button" onClick={() => vote(item.id, true)} disabled={Boolean(resolved[item.id]) || pendingId === item.id}>
+              <Button
+                type="button"
+                onClick={() => vote(item.id, true)}
+                disabled={Boolean(resolved[item.id]) || pendingState?.id === item.id}
+                loading={pendingState?.id === item.id && pendingState.action === "approve"}
+                loadingText="Validando..."
+              >
                 <Check size={18} /> Validar
-              </button>
-              <button className="btn btn-secondary" type="button" onClick={() => vote(item.id, false)} disabled={Boolean(resolved[item.id]) || pendingId === item.id}>
+              </Button>
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => vote(item.id, false)}
+                disabled={Boolean(resolved[item.id]) || pendingState?.id === item.id}
+                loading={pendingState?.id === item.id && pendingState.action === "reject"}
+                loadingText="Rechazando..."
+              >
                 <ThumbsDown size={18} /> Rechazar
-              </button>
+              </Button>
             </div>
           )}
           {resolved[item.id] ? (

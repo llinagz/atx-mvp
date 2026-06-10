@@ -48,8 +48,8 @@ export function ProfileForm({ me }: { me: ProfileDto }) {
         message={state.message}
         tone={state.status === "success" ? "success" : state.status === "error" ? "error" : "info"}
       />
-      <Button disabled={pending} type="submit">
-        {pending ? "Guardando..." : "Guardar cambios"}
+      <Button loading={pending} loadingText="Guardando..." type="submit">
+        Guardar cambios
       </Button>
     </form>
   );

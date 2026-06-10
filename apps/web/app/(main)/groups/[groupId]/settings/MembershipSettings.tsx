@@ -67,8 +67,13 @@ function RoleForm({
         message={state.message}
         tone={state.status === "success" ? "success" : state.status === "error" ? "error" : "info"}
       />
-      <Button disabled={pending} type="submit" variant={member.role === "Administrator" ? "secondary" : "ghost"}>
-        <Shield size={16} /> {pending ? "Guardando..." : label}
+      <Button
+        loading={pending}
+        loadingText="Guardando..."
+        type="submit"
+        variant={member.role === "Administrator" ? "secondary" : "ghost"}
+      >
+        <Shield size={16} /> {label}
       </Button>
     </form>
   );
@@ -126,8 +131,8 @@ function PointsForm({
         message={state.message}
         tone={state.status === "success" ? "success" : state.status === "error" ? "error" : "info"}
       />
-      <Button disabled={pending} type="submit" variant="ghost">
-        <Trophy size={16} /> {pending ? "Guardando..." : "Guardar puntos"}
+      <Button loading={pending} loadingText="Guardando..." type="submit" variant="ghost">
+        <Trophy size={16} /> Guardar puntos
       </Button>
     </form>
   );
@@ -197,8 +202,14 @@ export function MembershipSettings({ groupId, creatorId, currentRole, members }:
             message={leaveState.message}
             tone={leaveState.status === "error" ? "error" : leaveState.status === "success" ? "success" : "info"}
           />
-          <Button disabled={leavePending} type="submit" variant="secondary" style={{ color: "var(--danger)" }}>
-            <UserMinus size={18} /> {leavePending ? "Saliendo..." : "Salir del grupo"}
+          <Button
+            loading={leavePending}
+            loadingText="Saliendo..."
+            type="submit"
+            variant="secondary"
+            style={{ color: "var(--danger)" }}
+          >
+            <UserMinus size={18} /> Salir del grupo
           </Button>
         </form>
       </section>
