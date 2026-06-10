@@ -39,6 +39,7 @@ La app web usa Supabase Auth para sesiones reales y conserva algunos datos visua
 - Validacion de check-ins: cualquier miembro del grupo excepto el autor puede votar.
 - Resolucion de check-ins: se aprueba con minimo 2 votos positivos y mayoria positiva; se rechaza con minimo 2 votos negativos y mayoria negativa; expira a las 24h.
 - Grupos pequenos: se mantiene minimo de 2 votos, por lo que hacen falta al menos 3 miembros para resolver check-ins.
+- Invitaciones: creador y administradores generan enlaces individuales de un solo uso, con 7 dias de validez. El token se almacena hasheado y la aceptacion crea perfil, membresia y consumo de forma atomica.
 - Extras visuales de Stitch como QR, rachas, badges, visibilidad publica o prioridad de evento son visual-only en MVP.
 
 ## Rutas principales
@@ -53,6 +54,7 @@ Frontend:
 - `/groups/new`
 - `/groups/[groupId]`
 - `/groups/[groupId]/settings`
+- `/join/[token]` (publica; continua por login, registro o Google OAuth)
 - `/checkins`
 - `/checkins/[eventId]`
 - `/events`
@@ -71,9 +73,10 @@ API:
 - `GET /api/groups/{groupId}`
 - `PATCH /api/groups/{groupId}`
 - `POST /api/groups/{groupId}/invites`
+- `GET /api/invites/{token}` (publico)
 - `PATCH /api/groups/{groupId}/members/{userId}/role`
 - `POST /api/groups/{groupId}/leave`
-- `POST /api/invites/{code}/join`
+- `POST /api/invites/{token}/join`
 - `GET /api/groups/{groupId}/events`
 - `POST /api/groups/{groupId}/events`
 - `PATCH /api/events/{eventId}`

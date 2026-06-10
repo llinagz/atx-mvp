@@ -170,11 +170,57 @@ internal sealed class InMemoryGroupRepository : IGroupRepository
         return Task.CompletedTask;
     }
 
-    public Task<GroupInvite?> GetInviteByCodeAsync(string code, CancellationToken cancellationToken)
+    public Task<GroupInvite?> GetInviteByTokenHashAsync(string tokenHash, CancellationToken cancellationToken)
     {
         lock (store.Sync)
         {
-            return Task.FromResult(store.Invites.FirstOrDefault(invite => invite.Code.Equals(code, StringComparison.OrdinalIgnoreCase)));
+            return Task.FromResult(store.Invites.FirstOrDefault(invite => invite.TokenHash == tokenHash));
         }
+    }
+
+    public Task AcceptInviteAsync(string tokenHash, Profile profile, DateTimeOffset acceptedAt, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            var invite = store.Invites.FirstOrDefault(candidate => candidate.TokenHash == tokenHash)
+                ?? throw new AtxException(AtxErrorKind.NotFound, "invite.not_found", "Invite was not found.");
+
+            if (invite.IsRevoked)
+            {
+                throw new AtxException(AtxErrorKind.Conflict, "invite.revoked", "Invite is no longer active.");
+            }
+
+            if (invite.ConsumedAt is not null)
+            {
+                throw new AtxException(AtxErrorKind.Conflict, "invite.consumed", "Invite has already been used.");
+            }
+
+            if (invite.ExpiresAt is null || invite.ExpiresAt <= acceptedAt)
+            {
+                throw new AtxException(AtxErrorKind.Conflict, "invite.expired", "Invite has expired.");
+            }
+
+            if (store.Profiles.All(existing => existing.Id != profile.Id))
+            {
+                store.Profiles.Add(profile);
+            }
+
+            if (store.Members.All(member => member.GroupId != invite.GroupId || member.UserId != profile.Id))
+            {
+                store.Members.Add(new GroupMember
+                {
+                    GroupId = invite.GroupId,
+                    UserId = profile.Id,
+                    Role = ATX.Domain.Enums.MemberRole.Member,
+                    TotalPoints = 0,
+                    JoinedAt = acceptedAt
+                });
+            }
+
+            invite.ConsumedAt = acceptedAt;
+            invite.ConsumedBy = profile.Id;
+        }
+
+        return Task.CompletedTask;
     }
 }

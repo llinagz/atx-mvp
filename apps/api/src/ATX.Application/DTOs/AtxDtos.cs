@@ -23,7 +23,15 @@ public sealed record GroupDetailDto(
 
 public sealed record GroupMemberDto(Guid UserId, string Username, string? AvatarUrl, MemberRole Role, int TotalPoints);
 
-public sealed record GroupInviteDto(Guid Id, Guid GroupId, string Code, string JoinUrl, DateTimeOffset CreatedAt, DateTimeOffset? ExpiresAt);
+public sealed record GroupInviteDto(Guid Id, Guid GroupId, string JoinUrl, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
+
+public sealed record GroupInvitePreviewDto(
+    Guid GroupId,
+    string GroupName,
+    string? GroupImageUrl,
+    string InvitedBy,
+    DateTimeOffset ExpiresAt,
+    string Status);
 
 public sealed record EventDto(
     Guid Id,

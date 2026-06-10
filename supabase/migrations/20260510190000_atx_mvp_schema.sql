@@ -33,11 +33,13 @@ create table if not exists public.group_members (
 create table if not exists public.group_invites (
   id uuid primary key default uuid_generate_v4(),
   group_id uuid not null references public.groups(id) on delete cascade,
-  code text not null unique,
+  token_hash text not null unique,
   created_by uuid not null references public.profiles(id) on delete restrict,
   created_at timestamptz not null default now(),
   expires_at timestamptz,
-  is_revoked boolean not null default false
+  is_revoked boolean not null default false,
+  consumed_at timestamptz,
+  consumed_by uuid references public.profiles(id) on delete set null
 );
 
 create table if not exists public.events (
@@ -78,7 +80,7 @@ create index if not exists idx_events_group_active on public.events(group_id, is
 create index if not exists idx_check_ins_group_status on public.check_ins(group_id, status, created_at desc);
 create index if not exists idx_check_ins_event on public.check_ins(event_id);
 create index if not exists idx_validations_check_in on public.validations(check_in_id);
-create index if not exists idx_group_invites_code on public.group_invites(code);
+create index if not exists idx_group_invites_token_hash on public.group_invites(token_hash);
 
 create or replace function public.prevent_self_validation()
 returns trigger

@@ -52,10 +52,18 @@ export type GroupDetailDto = {
 export type GroupInviteDto = {
   id: string;
   groupId: string;
-  code: string;
   joinUrl: string;
   createdAt: string;
-  expiresAt: string | null;
+  expiresAt: string;
+};
+
+export type GroupInvitePreviewDto = {
+  groupId: string;
+  groupName: string;
+  groupImageUrl: string | null;
+  invitedBy: string;
+  expiresAt: string;
+  status: "Active" | "Expired" | "Consumed" | "Revoked";
 };
 
 export type CheckInDto = {

@@ -19,7 +19,7 @@ public interface IGroupService
 
     Task<GroupInviteDto> CreateInviteAsync(Guid groupId, CancellationToken cancellationToken);
 
-    Task<GroupDto> JoinByInviteAsync(string code, CancellationToken cancellationToken);
+    Task<GroupDto> JoinByInviteAsync(string token, CancellationToken cancellationToken);
 
     Task<GroupMemberDto> AdjustMemberPointsAsync(Guid groupId, Guid userId, AdjustMemberPointsRequest request, CancellationToken cancellationToken);
 
