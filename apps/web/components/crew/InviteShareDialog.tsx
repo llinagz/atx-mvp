@@ -85,8 +85,8 @@ export function InviteShareDialog({ groupId, groupName }: { groupId: string; gro
 
             {!state.joinUrl ? (
               <form action={action}>
-                <Button style={{ width: "100%" }} disabled={pending}>
-                  <Share2 size={18} /> {pending ? "Creando enlace..." : "Crear enlace privado"}
+                <Button style={{ width: "100%" }} loading={pending} loadingText="Creando enlace...">
+                  <Share2 size={18} /> Crear enlace privado
                 </Button>
               </form>
             ) : (

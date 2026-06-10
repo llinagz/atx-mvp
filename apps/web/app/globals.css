@@ -252,6 +252,11 @@ img {
   transition: transform 160ms ease, background 160ms ease, color 160ms ease;
 }
 
+.btn[disabled] {
+  cursor: wait;
+  opacity: 0.88;
+}
+
 .btn:active {
   transform: scale(0.98);
 }
@@ -281,6 +286,51 @@ img {
   place-items: center;
   background: rgba(35, 38, 41, 0.74);
   color: var(--on-surface);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.spinner-root {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.spinner {
+  --spinner-size: 1.125rem;
+  --spinner-track: rgba(255, 255, 255, 0.16);
+  position: relative;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border-radius: 999px;
+  border: max(2px, calc(var(--spinner-size) * 0.11)) solid var(--spinner-track);
+  border-top-color: currentColor;
+  border-right-color: color-mix(in srgb, currentColor 68%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, currentColor 18%, transparent);
+  animation: spinner-rotate 900ms linear infinite;
+}
+
+.spinner-sm {
+  --spinner-size: 0.95rem;
+}
+
+.spinner-md {
+  --spinner-size: 1.2rem;
+}
+
+.spinner-lg {
+  --spinner-size: 2.25rem;
 }
 
 .badge {
@@ -442,12 +492,6 @@ img {
   animation: onboarding-float 7s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .home-onboarding-media img {
-    animation: none;
-  }
-}
-
 @keyframes onboarding-float {
   0%,
   100% {
@@ -456,6 +500,16 @@ img {
 
   50% {
     transform: scale(1.04) translateY(-8px);
+  }
+}
+
+@keyframes spinner-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -621,6 +675,16 @@ img {
 
 .checkin-summary {
   backdrop-filter: blur(24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.8s;
+  }
+
+  .home-onboarding-media img {
+    animation: none;
+  }
 }
 
 @media (min-width: 900px) {
