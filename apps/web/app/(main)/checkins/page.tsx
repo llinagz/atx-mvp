@@ -14,6 +14,11 @@ export default async function CheckInsPage() {
     imageUrl: event.imageUrl,
     pointsReward: event.pointsReward,
     isActive: true,
+    startDate: event.startDate,
+    endDate: event.endDate,
+    checkInCloseDayOffset: event.checkInCloseDayOffset,
+    checkInCloseTime: event.checkInCloseTime,
+    status: "Ongoing",
     createdAt: ""
   }));
 

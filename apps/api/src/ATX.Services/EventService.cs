@@ -29,7 +29,7 @@ internal sealed class EventService : IEventService
         var group = await RequireGroupAsync(atxEvent.GroupId, cancellationToken);
         await RequireMembershipAsync(group.Id, cancellationToken);
 
-        return DtoMapper.ToDto(atxEvent, group);
+        return DtoMapper.ToDto(atxEvent, group, clock.UtcNow);
     }
 
     public async Task<IReadOnlyCollection<EventDto>> GetGroupEventsAsync(Guid groupId, CancellationToken cancellationToken)
@@ -38,9 +38,9 @@ internal sealed class EventService : IEventService
         await RequireMembershipAsync(groupId, cancellationToken);
 
         return (await events.GetByGroupIdAsync(groupId, cancellationToken))
-            .OrderByDescending(atxEvent => atxEvent.IsActive)
-            .ThenByDescending(atxEvent => atxEvent.CreatedAt)
-            .Select(atxEvent => DtoMapper.ToDto(atxEvent, group))
+            .OrderBy(atxEvent => atxEvent.StartDate)
+            .ThenBy(atxEvent => atxEvent.Name)
+            .Select(atxEvent => DtoMapper.ToDto(atxEvent, group, clock.UtcNow))
             .ToArray();
     }
 
@@ -48,6 +48,11 @@ internal sealed class EventService : IEventService
     {
         var group = await RequireGroupAsync(groupId, cancellationToken);
         await RequireAdminAsync(groupId, cancellationToken);
+        var schedule = ValidateSchedule(
+            request.StartDate,
+            request.EndDate,
+            request.CheckInCloseDayOffset,
+            request.CheckInCloseTime);
 
         var atxEvent = new AtxEvent
         {
@@ -58,11 +63,15 @@ internal sealed class EventService : IEventService
             ImageUrl = request.ImageUrl,
             PointsReward = RequirePositivePoints(request.PointsReward),
             IsActive = true,
+            StartDate = schedule.StartDate,
+            EndDate = schedule.EndDate,
+            CheckInCloseDayOffset = schedule.CloseDayOffset,
+            CheckInCloseTime = schedule.CloseTime,
             CreatedAt = clock.UtcNow
         };
 
         await events.AddAsync(atxEvent, cancellationToken);
-        return DtoMapper.ToDto(atxEvent, group);
+        return DtoMapper.ToDto(atxEvent, group, clock.UtcNow);
     }
 
     public async Task<EventDto> UpdateEventAsync(Guid eventId, UpdateEventRequest request, CancellationToken cancellationToken)
@@ -70,15 +79,24 @@ internal sealed class EventService : IEventService
         var atxEvent = await RequireEventAsync(eventId, cancellationToken);
         var group = await RequireGroupAsync(atxEvent.GroupId, cancellationToken);
         await RequireAdminAsync(group.Id, cancellationToken);
+        var schedule = ValidateSchedule(
+            request.StartDate,
+            request.EndDate,
+            request.CheckInCloseDayOffset,
+            request.CheckInCloseTime);
 
         atxEvent.Name = RequireText(request.Name, "name");
         atxEvent.Description = request.Description;
         atxEvent.ImageUrl = request.ImageUrl;
         atxEvent.PointsReward = RequirePositivePoints(request.PointsReward);
         atxEvent.IsActive = request.IsActive;
+        atxEvent.StartDate = schedule.StartDate;
+        atxEvent.EndDate = schedule.EndDate;
+        atxEvent.CheckInCloseDayOffset = schedule.CloseDayOffset;
+        atxEvent.CheckInCloseTime = schedule.CloseTime;
 
         await events.UpdateAsync(atxEvent, cancellationToken);
-        return DtoMapper.ToDto(atxEvent, group);
+        return DtoMapper.ToDto(atxEvent, group, clock.UtcNow);
     }
 
     public async Task DeleteEventAsync(Guid eventId, CancellationToken cancellationToken)
@@ -135,5 +153,28 @@ internal sealed class EventService : IEventService
         }
 
         return points;
+    }
+
+    private static (DateOnly StartDate, DateOnly EndDate, short CloseDayOffset, TimeOnly CloseTime) ValidateSchedule(
+        DateOnly startDate,
+        DateOnly endDate,
+        short closeDayOffset,
+        TimeOnly closeTime)
+    {
+        if (endDate < startDate)
+        {
+            throw new AtxException(AtxErrorKind.Validation, "event.dates_invalid", "Event end date cannot be before its start date.");
+        }
+
+        if (closeDayOffset is not 0 and not 1)
+        {
+            throw new AtxException(AtxErrorKind.Validation, "event.close_day_invalid", "Check-in close day must be the final event day or the following day.");
+        }
+
+        return (
+            startDate,
+            endDate,
+            closeDayOffset,
+            closeDayOffset == 0 ? new TimeOnly(23, 59, 59) : closeTime);
     }
 }

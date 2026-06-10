@@ -16,5 +16,13 @@ public sealed class AtxEvent
 
     public bool IsActive { get; set; }
 
+    public DateOnly StartDate { get; set; }
+
+    public DateOnly EndDate { get; set; }
+
+    public short CheckInCloseDayOffset { get; set; }
+
+    public TimeOnly CheckInCloseTime { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }

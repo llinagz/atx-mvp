@@ -1,4 +1,5 @@
 import { AppHeader } from "@/components/layout/AppHeader";
+import { EventScheduleFields } from "@/components/events/EventScheduleFields";
 import { Button } from "@/components/ui/Button";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
@@ -33,6 +34,12 @@ export default async function EditEventPage({ params }: { params: Promise<{ even
         <TextField label="Titulo del evento" name="name" defaultValue={event.name} required />
         <TextArea label="Descripcion" name="description" defaultValue={event.description ?? ""} />
         <TextField label="Puntos de recompensa" name="pointsReward" type="number" defaultValue={event.pointsReward} min={1} required />
+        <EventScheduleFields
+          closeDayOffset={event.checkInCloseDayOffset}
+          closeTime={event.checkInCloseTime}
+          endDate={event.endDate}
+          startDate={event.startDate}
+        />
         <label className="cluster surface-card" style={{ padding: 14, cursor: "pointer" }}>
           <input type="checkbox" name="isActive" defaultChecked={event.isActive} />
           <span>Evento activo</span>

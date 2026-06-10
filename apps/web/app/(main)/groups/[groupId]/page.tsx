@@ -36,10 +36,10 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ gr
       <RankingList members={detail.members} />
       <section className="stack">
         <div className="between">
-          <h2 className="section-title">Eventos activos</h2>
-          <span className="badge badge-secondary">{detail.activeEvents.length} en vivo</span>
+          <h2 className="section-title">Eventos</h2>
+          <span className="badge badge-secondary">{detail.events.length}</span>
         </div>
-        {detail.activeEvents.map((event) => (
+        {detail.events.map((event) => (
           <EventCard event={event} key={event.id} />
         ))}
       </section>

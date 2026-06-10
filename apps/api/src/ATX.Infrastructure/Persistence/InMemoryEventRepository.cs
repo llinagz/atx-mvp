@@ -28,11 +28,11 @@ internal sealed class InMemoryEventRepository : IEventRepository
         }
     }
 
-    public Task<IReadOnlyCollection<AtxEvent>> GetActiveByGroupIdsAsync(IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken)
+    public Task<IReadOnlyCollection<AtxEvent>> GetByGroupIdsAsync(IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken)
     {
         lock (store.Sync)
         {
-            return Task.FromResult<IReadOnlyCollection<AtxEvent>>(store.Events.Where(atxEvent => atxEvent.IsActive && groupIds.Contains(atxEvent.GroupId)).ToArray());
+            return Task.FromResult<IReadOnlyCollection<AtxEvent>>(store.Events.Where(atxEvent => groupIds.Contains(atxEvent.GroupId)).ToArray());
         }
     }
 

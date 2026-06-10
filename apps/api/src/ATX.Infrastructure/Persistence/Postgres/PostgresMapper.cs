@@ -74,6 +74,10 @@ internal static class PostgresMapper
             ImageUrl = ReadNullableString(reader, "image_url"),
             PointsReward = reader.GetInt32(reader.GetOrdinal("points_reward")),
             IsActive = reader.GetBoolean(reader.GetOrdinal("is_active")),
+            StartDate = reader.GetFieldValue<DateOnly>(reader.GetOrdinal("start_date")),
+            EndDate = reader.GetFieldValue<DateOnly>(reader.GetOrdinal("end_date")),
+            CheckInCloseDayOffset = reader.GetInt16(reader.GetOrdinal("check_in_close_day_offset")),
+            CheckInCloseTime = reader.GetFieldValue<TimeOnly>(reader.GetOrdinal("check_in_close_time")),
             CreatedAt = reader.GetFieldValue<DateTimeOffset>(reader.GetOrdinal("created_at"))
         };
     }
