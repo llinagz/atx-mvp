@@ -37,5 +37,6 @@ export const helpManualSteps: HelpManualStep[] = [
 export const helpManualHighlights = [
   "Los puntos solo cuentan cuando hay validacion social.",
   "Cuanto mas actives a tu grupo, mas se mueve el ranking.",
+  "El creador puede nombrar administradores para gestionar eventos, invitaciones y ajustes del grupo.",
   "Piensa ATX como un juego de planes reales, no de likes."
 ];

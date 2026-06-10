@@ -7,6 +7,7 @@ ATX es una red social gamificada de experiencias reales. El producto convierte p
 El MVP no busca ser una red social publica generalista. El foco es demostrar el core:
 
 - Grupos privados.
+- Creadores que pueden designar administradores dentro de cada grupo.
 - Eventos creados por administradores.
 - Check-ins con fotografia.
 - Validacion social por miembros del grupo.

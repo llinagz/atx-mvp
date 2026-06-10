@@ -14,6 +14,12 @@ test("includes the four core steps of the ATX game loop", () => {
 });
 
 test("keeps concise highlights that explain the scoring philosophy", () => {
-  assert.equal(helpManualHighlights.length, 3);
+  assert.equal(helpManualHighlights.length, 4);
   assert.ok(helpManualHighlights.every((highlight) => highlight.length > 20));
+});
+
+test("documents that creators can designate group administrators", () => {
+  assert.ok(
+    helpManualHighlights.some((highlight) => /nombrar administradores/i.test(highlight))
+  );
 });
