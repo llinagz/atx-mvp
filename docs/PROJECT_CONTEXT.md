@@ -61,7 +61,7 @@ Frontend:
 - `/events/new`
 - `/events/[eventId]/edit`
 - `/profile`
-  - ahora permite editar `username` y `city`
+  - ahora permite editar `username`, `city` y foto de perfil
 
 API:
 

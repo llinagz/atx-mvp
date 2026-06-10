@@ -2,6 +2,7 @@
 
 import { FormMessage } from "@/components/ui/FormMessage";
 import { Button } from "@/components/ui/Button";
+import { PhotoField } from "@/components/ui/PhotoField";
 import { TextField } from "@/components/ui/TextField";
 import { initialActionState } from "@/lib/action-state";
 import { updateProfileAction } from "@/lib/actions";
@@ -26,9 +27,14 @@ export function ProfileForm({ me }: { me: ProfileDto }) {
   }, [router, state.status]);
 
   return (
-    <form action={formAction} className="form-card stack">
+    <form action={formAction} className="form-card stack" encType="multipart/form-data">
       <input name="fullName" type="hidden" value={me.fullName ?? ""} />
-      <input name="avatarUrl" type="hidden" value={me.avatarUrl ?? ""} />
+      <input name="currentAvatarUrl" type="hidden" value={me.avatarUrl ?? ""} />
+      <PhotoField
+        label="Foto de perfil"
+        name="imageFile"
+        hint="Elige una imagen desde tu dispositivo. Si no seleccionas una nueva, se conservara la actual."
+      />
       <TextField
         label="Nombre de usuario"
         name="username"
