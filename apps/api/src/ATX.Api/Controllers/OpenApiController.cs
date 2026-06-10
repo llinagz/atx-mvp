@@ -39,6 +39,7 @@ public sealed class OpenApiController : ControllerBase
                 "POST /api/events/{eventId}/checkins",
                 "GET /api/feed/checkins",
                 "POST /api/checkins/{checkInId}/validations",
+                "DELETE /api/checkins/{checkInId}/validations/me",
                 "DELETE /api/checkins/{checkInId}"
             }
         });

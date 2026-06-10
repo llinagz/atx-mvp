@@ -113,6 +113,19 @@ internal sealed class PostgresCheckInRepository : ICheckInRepository
         return votes;
     }
 
+    public async Task<ValidationVote?> GetVoteAsync(Guid checkInId, Guid validatorId, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            select id, check_in_id, validator_id, is_positive, created_at
+            from public.validations
+            where check_in_id = @checkInId and validator_id = @validatorId
+            """);
+        command.Parameters.AddWithValue("checkInId", checkInId);
+        command.Parameters.AddWithValue("validatorId", validatorId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? PostgresMapper.ReadVote(reader) : null;
+    }
+
     public async Task AddVoteAsync(ValidationVote vote, CancellationToken cancellationToken)
     {
         try
@@ -132,6 +145,17 @@ internal sealed class PostgresCheckInRepository : ICheckInRepository
         {
             throw new AtxException(AtxErrorKind.Conflict, "checkin.duplicate_vote", "You have already voted on this check-in.");
         }
+    }
+
+    public async Task RemoveVoteAsync(Guid checkInId, Guid validatorId, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            delete from public.validations
+            where check_in_id = @checkInId and validator_id = @validatorId
+            """);
+        command.Parameters.AddWithValue("checkInId", checkInId);
+        command.Parameters.AddWithValue("validatorId", validatorId);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<IReadOnlyCollection<CheckIn>> ReadCheckInsAsync(
