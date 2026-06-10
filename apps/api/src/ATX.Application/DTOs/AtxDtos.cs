@@ -19,7 +19,7 @@ public sealed record GroupDto(
 public sealed record GroupDetailDto(
     GroupDto Group,
     IReadOnlyCollection<GroupMemberDto> Members,
-    IReadOnlyCollection<EventDto> ActiveEvents);
+    IReadOnlyCollection<EventDto> Events);
 
 public sealed record GroupMemberDto(Guid UserId, string Username, string? AvatarUrl, MemberRole Role, int TotalPoints);
 
@@ -42,6 +42,11 @@ public sealed record EventDto(
     string? ImageUrl,
     int PointsReward,
     bool IsActive,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    short CheckInCloseDayOffset,
+    TimeOnly CheckInCloseTime,
+    EventStatus Status,
     DateTimeOffset CreatedAt);
 
 public sealed record CheckInDto(
@@ -59,6 +64,17 @@ public sealed record CheckInDto(
     int NegativeVotes,
     bool? CurrentUserVote);
 
-public sealed record AvailableCheckInEventDto(Guid EventId, Guid GroupId, string GroupName, string EventName, string? Description, string? ImageUrl, int PointsReward);
+public sealed record AvailableCheckInEventDto(
+    Guid EventId,
+    Guid GroupId,
+    string GroupName,
+    string EventName,
+    string? Description,
+    string? ImageUrl,
+    int PointsReward,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    short CheckInCloseDayOffset,
+    TimeOnly CheckInCloseTime);
 
 public sealed record ValidationDto(Guid Id, Guid CheckInId, Guid ValidatorId, bool IsPositive, DateTimeOffset CreatedAt);

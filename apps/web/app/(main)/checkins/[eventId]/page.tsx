@@ -2,8 +2,16 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { createCheckInAction } from "@/lib/actions";
-import { fallbackImage, getEvent, getGroup, isAdminRole } from "@/lib/api";
-import { Pencil, RefreshCw, Send } from "lucide-react";
+import {
+  eventCloseLabel,
+  eventStatusLabel,
+  fallbackImage,
+  formatEventDateRange,
+  getEvent,
+  getGroup,
+  isAdminRole
+} from "@/lib/api";
+import { Calendar, Info, Pencil, RefreshCw, Send } from "lucide-react";
 import Link from "next/link";
 
 export default async function CheckInCapturePage({ params }: { params: Promise<{ eventId: string }> }) {
@@ -13,6 +21,7 @@ export default async function CheckInCapturePage({ params }: { params: Promise<{
   const publishAction = createCheckInAction.bind(null, event.id);
   const previewImage = event.imageUrl ?? fallbackImage(event.id);
   const canEditEvent = isAdminRole(group.group.role);
+  const canCheckIn = event.status === "Ongoing";
 
   return (
     <div className="stack">
@@ -27,20 +36,42 @@ export default async function CheckInCapturePage({ params }: { params: Promise<{
           <span className="eyebrow">Evento actual</span>
           <h1 className="section-title">{event.name}</h1>
           <p className="body-copy">{event.groupName}</p>
+          <p className="body-copy">
+            <Calendar size={15} style={{ display: "inline", marginRight: 6 }} />
+            {formatEventDateRange(event.startDate, event.endDate)}
+          </p>
+          <p className="body-copy">{eventCloseLabel(event)}</p>
           <div className="between">
-            <span className="badge badge-secondary">{event.isActive ? "Activo" : "Pausado"}</span>
+            <span className="badge badge-secondary">{eventStatusLabel(event.status)}</span>
             <span className="badge badge-primary">+{event.pointsReward} PTS</span>
           </div>
         </section>
-        <PhotoField label="Tu foto del check-in" name="imageFile" required hint="Selecciona una imagen desde tu galeria para validar tu asistencia." />
-        <div className="stats-grid">
-          <button className="btn btn-secondary" type="reset">
-            <RefreshCw size={18} /> Rehacer
-          </button>
-          <Button>
-            <Send size={18} /> Publicar
-          </Button>
-        </div>
+        {canCheckIn ? (
+          <>
+            <PhotoField label="Tu foto del check-in" name="imageFile" required hint="Selecciona una imagen desde tu galeria para validar tu asistencia." />
+            <div className="stats-grid">
+              <button className="btn btn-secondary" type="reset">
+                <RefreshCw size={18} /> Rehacer
+              </button>
+              <Button>
+                <Send size={18} /> Publicar
+              </Button>
+            </div>
+          </>
+        ) : (
+          <section className="surface-panel stack-tight" style={{ padding: 18 }}>
+            <span className="badge badge-secondary">
+              <Info size={14} /> Check-in no disponible
+            </span>
+            <p className="body-copy">
+              {event.status === "Upcoming"
+                ? `Los check-ins se abriran el ${formatEventDateRange(event.startDate, event.startDate)}.`
+                : event.status === "Paused"
+                  ? "Un administrador ha pausado este evento."
+                  : "La ventana para hacer check-in ya ha finalizado."}
+            </p>
+          </section>
+        )}
         {canEditEvent ? (
           <Link className="btn btn-secondary" href={`/events/${event.id}/edit`}>
             <Pencil size={18} /> Editar evento

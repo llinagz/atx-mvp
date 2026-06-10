@@ -8,7 +8,7 @@ public interface IEventRepository
 
     Task<IReadOnlyCollection<AtxEvent>> GetByGroupIdAsync(Guid groupId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyCollection<AtxEvent>> GetActiveByGroupIdsAsync(IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<AtxEvent>> GetByGroupIdsAsync(IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken);
 
     Task AddAsync(AtxEvent atxEvent, CancellationToken cancellationToken);
 

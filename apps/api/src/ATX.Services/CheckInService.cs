@@ -38,15 +38,27 @@ internal sealed class CheckInService : ICheckInService
     public async Task<IReadOnlyCollection<AvailableCheckInEventDto>> GetAvailableEventsAsync(CancellationToken cancellationToken)
     {
         var userGroups = await groups.GetByUserIdAsync(currentUser.UserId, cancellationToken);
-        var activeEvents = await events.GetActiveByGroupIdsAsync(userGroups.Select(group => group.Id).ToArray(), cancellationToken);
+        var groupEvents = await events.GetByGroupIdsAsync(userGroups.Select(group => group.Id).ToArray(), cancellationToken);
+        var availableEvents = groupEvents.Where(atxEvent => EventSchedulePolicy.AllowsCheckIn(atxEvent, clock.UtcNow));
 
-        return activeEvents
+        return availableEvents
             .OrderBy(atxEvent => userGroups.First(group => group.Id == atxEvent.GroupId).Name)
             .ThenBy(atxEvent => atxEvent.Name)
             .Select(atxEvent =>
             {
                 var group = userGroups.First(group => group.Id == atxEvent.GroupId);
-                return new AvailableCheckInEventDto(atxEvent.Id, group.Id, group.Name, atxEvent.Name, atxEvent.Description, atxEvent.ImageUrl, atxEvent.PointsReward);
+                return new AvailableCheckInEventDto(
+                    atxEvent.Id,
+                    group.Id,
+                    group.Name,
+                    atxEvent.Name,
+                    atxEvent.Description,
+                    atxEvent.ImageUrl,
+                    atxEvent.PointsReward,
+                    atxEvent.StartDate,
+                    atxEvent.EndDate,
+                    atxEvent.CheckInCloseDayOffset,
+                    atxEvent.CheckInCloseTime);
             })
             .ToArray();
     }
@@ -61,9 +73,15 @@ internal sealed class CheckInService : ICheckInService
         var atxEvent = await events.GetByIdAsync(eventId, cancellationToken)
             ?? throw new AtxException(AtxErrorKind.NotFound, "event.not_found", "Event was not found.");
 
-        if (!atxEvent.IsActive)
+        var status = EventSchedulePolicy.GetStatus(atxEvent, clock.UtcNow);
+        if (status == EventStatus.Paused)
         {
             throw new AtxException(AtxErrorKind.Conflict, "event.inactive", "This event is not active.");
+        }
+
+        if (status != EventStatus.Ongoing)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "event.checkin_closed", "Check-ins are not available outside this event's date window.");
         }
 
         _ = await groups.GetMemberAsync(atxEvent.GroupId, currentUser.UserId, cancellationToken)

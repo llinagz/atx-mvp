@@ -2,6 +2,8 @@
 
 Monorepo para una demo local de ATX: PWA mobile-first con Next.js, API ASP.NET Core en Clean Architecture y migracion inicial para Supabase.
 
+Los eventos pueden durar un solo dia o un intervalo continuo. Cada evento define si los check-ins cierran al terminar el ultimo dia o a una hora concreta de la manana siguiente. Las ventanas se calculan con la zona horaria `Europe/Madrid` y la API rechaza cualquier check-in fuera de plazo.
+
 ## Estructura
 
 - `apps/web`: PWA Next.js con pantallas basadas en Google Stitch.
@@ -94,7 +96,7 @@ La configuracion versionada de la API permite localhost y previews `https://*.ve
 
 ## Supabase
 
-Aplica las migraciones de `supabase/migrations` en orden sobre tu proyecto Supabase. La migracion `20260610170000_secure_single_use_group_invites.sql` invalida los codigos antiguos y activa invitaciones individuales de un solo uso. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
+Aplica las migraciones de `supabase/migrations` en orden sobre tu proyecto Supabase. La migracion `20260610141727_secure_single_use_group_invites.sql` invalida los codigos antiguos y activa invitaciones individuales de un solo uso. La migracion `20260610233000_event_date_windows.sql` incorpora fechas y cierre configurable a los eventos existentes. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
 
 La web autentica con Supabase Auth mediante email/password y Google. Next.js guarda la sesion en cookies con `@supabase/ssr`; al llamar a la API, `apps/web/lib/api.ts` adjunta el `access_token` como `Authorization: Bearer <token>`. La API valida issuer, audience, expiracion y firma contra el JWKS publico de Supabase en `/auth/v1/.well-known/jwks.json`.
 

@@ -6,6 +6,7 @@ using ATX.Application.Services;
 using ATX.Domain.Common;
 using ATX.Domain.Entities;
 using ATX.Domain.Enums;
+using ATX.Domain.Services;
 
 namespace ATX.Services;
 
@@ -54,14 +55,14 @@ internal sealed class GroupService : IGroupService
             .OrderByDescending(member => member.TotalPoints)
             .Select(member => DtoMapper.ToDto(member, memberProfiles.FirstOrDefault(profile => profile.Id == member.UserId)))
             .ToArray();
-        var activeEvents = (await events.GetByGroupIdAsync(groupId, cancellationToken))
-            .Where(atxEvent => atxEvent.IsActive)
-            .OrderByDescending(atxEvent => atxEvent.CreatedAt)
-            .Select(atxEvent => DtoMapper.ToDto(atxEvent, group))
+        var groupEvents = (await events.GetByGroupIdAsync(groupId, cancellationToken))
+            .OrderBy(atxEvent => atxEvent.StartDate)
+            .ThenBy(atxEvent => atxEvent.Name)
+            .Select(atxEvent => DtoMapper.ToDto(atxEvent, group, clock.UtcNow))
             .ToArray();
 
         var groupDto = await MapGroupAsync(group, cancellationToken);
-        return new GroupDetailDto(groupDto, memberDtos, activeEvents);
+        return new GroupDetailDto(groupDto, memberDtos, groupEvents);
     }
 
     public async Task<GroupDto> CreateGroupAsync(CreateGroupRequest request, CancellationToken cancellationToken)
@@ -242,7 +243,8 @@ internal sealed class GroupService : IGroupService
     {
         var member = await groups.GetMemberAsync(group.Id, currentUser.UserId, cancellationToken);
         var members = await groups.GetMembersAsync(group.Id, cancellationToken);
-        var activeEvents = (await events.GetByGroupIdAsync(group.Id, cancellationToken)).Count(atxEvent => atxEvent.IsActive);
+        var activeEvents = (await events.GetByGroupIdAsync(group.Id, cancellationToken))
+            .Count(atxEvent => EventSchedulePolicy.GetStatus(atxEvent, clock.UtcNow) == EventStatus.Ongoing);
 
         return new GroupDto(
             group.Id,

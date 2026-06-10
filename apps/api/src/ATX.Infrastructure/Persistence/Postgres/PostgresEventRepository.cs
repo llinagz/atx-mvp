@@ -16,7 +16,8 @@ internal sealed class PostgresEventRepository : IEventRepository
     public async Task<AtxEvent?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
-            select id, group_id, name, description, image_url, points_reward, is_active, created_at
+            select id, group_id, name, description, image_url, points_reward, is_active,
+                   start_date, end_date, check_in_close_day_offset, check_in_close_time, created_at
             from public.events
             where id = @id
             """);
@@ -28,14 +29,15 @@ internal sealed class PostgresEventRepository : IEventRepository
     public Task<IReadOnlyCollection<AtxEvent>> GetByGroupIdAsync(Guid groupId, CancellationToken cancellationToken)
     {
         return ReadEventsAsync("""
-            select id, group_id, name, description, image_url, points_reward, is_active, created_at
+            select id, group_id, name, description, image_url, points_reward, is_active,
+                   start_date, end_date, check_in_close_day_offset, check_in_close_time, created_at
             from public.events
             where group_id = @groupId
-            order by is_active desc, created_at desc
+            order by start_date, name
             """, ("groupId", groupId), cancellationToken);
     }
 
-    public async Task<IReadOnlyCollection<AtxEvent>> GetActiveByGroupIdsAsync(IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyCollection<AtxEvent>> GetByGroupIdsAsync(IReadOnlyCollection<Guid> groupIds, CancellationToken cancellationToken)
     {
         if (groupIds.Count == 0)
         {
@@ -43,10 +45,11 @@ internal sealed class PostgresEventRepository : IEventRepository
         }
 
         await using var command = dataSource.CreateCommand("""
-            select id, group_id, name, description, image_url, points_reward, is_active, created_at
+            select id, group_id, name, description, image_url, points_reward, is_active,
+                   start_date, end_date, check_in_close_day_offset, check_in_close_time, created_at
             from public.events
-            where is_active = true and group_id = any(@groupIds)
-            order by created_at desc
+            where group_id = any(@groupIds)
+            order by start_date, name
             """);
         command.Parameters.AddWithValue("groupIds", groupIds.ToArray());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -56,8 +59,14 @@ internal sealed class PostgresEventRepository : IEventRepository
     public async Task AddAsync(AtxEvent atxEvent, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
-            insert into public.events (id, group_id, name, description, image_url, points_reward, is_active, created_at)
-            values (@id, @groupId, @name, @description, @imageUrl, @pointsReward, @isActive, @createdAt)
+            insert into public.events (
+                id, group_id, name, description, image_url, points_reward, is_active,
+                start_date, end_date, check_in_close_day_offset, check_in_close_time, created_at
+            )
+            values (
+                @id, @groupId, @name, @description, @imageUrl, @pointsReward, @isActive,
+                @startDate, @endDate, @checkInCloseDayOffset, @checkInCloseTime, @createdAt
+            )
             """);
         AddParameters(command, atxEvent);
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -71,7 +80,11 @@ internal sealed class PostgresEventRepository : IEventRepository
                 description = @description,
                 image_url = @imageUrl,
                 points_reward = @pointsReward,
-                is_active = @isActive
+                is_active = @isActive,
+                start_date = @startDate,
+                end_date = @endDate,
+                check_in_close_day_offset = @checkInCloseDayOffset,
+                check_in_close_time = @checkInCloseTime
             where id = @id
             """);
         AddParameters(command, atxEvent);
@@ -116,6 +129,10 @@ internal sealed class PostgresEventRepository : IEventRepository
         command.Parameters.AddWithValue("imageUrl", (object?)atxEvent.ImageUrl ?? DBNull.Value);
         command.Parameters.AddWithValue("pointsReward", atxEvent.PointsReward);
         command.Parameters.AddWithValue("isActive", atxEvent.IsActive);
+        command.Parameters.AddWithValue("startDate", atxEvent.StartDate);
+        command.Parameters.AddWithValue("endDate", atxEvent.EndDate);
+        command.Parameters.AddWithValue("checkInCloseDayOffset", atxEvent.CheckInCloseDayOffset);
+        command.Parameters.AddWithValue("checkInCloseTime", atxEvent.CheckInCloseTime);
         command.Parameters.AddWithValue("createdAt", atxEvent.CreatedAt);
     }
 }
