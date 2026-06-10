@@ -1,5 +1,6 @@
 export type MemberRole = "Creator" | "Administrator" | "Member";
 export type CheckInStatus = "Pending" | "Approved" | "Rejected" | "Expired";
+export type EventStatus = "Upcoming" | "Ongoing" | "Finished" | "Paused";
 
 export type ProfileDto = {
   id: string;
@@ -40,13 +41,18 @@ export type EventDto = {
   imageUrl: string | null;
   pointsReward: number;
   isActive: boolean;
+  startDate: string;
+  endDate: string;
+  checkInCloseDayOffset: 0 | 1;
+  checkInCloseTime: string;
+  status: EventStatus;
   createdAt: string;
 };
 
 export type GroupDetailDto = {
   group: GroupDto;
   members: GroupMemberDto[];
-  activeEvents: EventDto[];
+  events: EventDto[];
 };
 
 export type GroupInviteDto = {
@@ -90,6 +96,10 @@ export type AvailableCheckInEventDto = {
   description: string | null;
   imageUrl: string | null;
   pointsReward: number;
+  startDate: string;
+  endDate: string;
+  checkInCloseDayOffset: 0 | 1;
+  checkInCloseTime: string;
 };
 
 const dateFormatter = new Intl.DateTimeFormat("es-ES", {
@@ -132,6 +142,35 @@ export function formatShortDate(value: string | null | undefined) {
 
 export function formatShortDateTime(value: string) {
   return dateTimeFormatter.format(new Date(value));
+}
+
+export function formatEventDateRange(startDate: string, endDate: string) {
+  const start = new Date(`${startDate}T12:00:00Z`);
+  const end = new Date(`${endDate}T12:00:00Z`);
+  if (startDate === endDate) {
+    return dateFormatter.format(start);
+  }
+
+  return `${dateFormatter.format(start)} - ${dateFormatter.format(end)}`;
+}
+
+export function eventStatusLabel(status: EventStatus) {
+  const labels: Record<EventStatus, string> = {
+    Upcoming: "Proximo",
+    Ongoing: "En curso",
+    Finished: "Finalizado",
+    Paused: "Pausado"
+  };
+
+  return labels[status];
+}
+
+export function eventCloseLabel(event: Pick<EventDto, "checkInCloseDayOffset" | "checkInCloseTime">) {
+  if (event.checkInCloseDayOffset === 0) {
+    return "Check-ins hasta el final del ultimo dia";
+  }
+
+  return `Check-ins hasta las ${event.checkInCloseTime.slice(0, 5)} del dia siguiente`;
 }
 
 export function fallbackImage(seed: string) {

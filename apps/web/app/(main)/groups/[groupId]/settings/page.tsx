@@ -60,7 +60,7 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
                 <Plus size={16} /> Crear
               </Link>
             </div>
-            {detail.activeEvents.map((event) => (
+            {detail.events.map((event) => (
               <EventCard event={event} href={`/events/${event.id}/edit`} key={event.id} />
             ))}
           </section>

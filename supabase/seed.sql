@@ -36,12 +36,64 @@ values
   ('cccccccc-cccc-cccc-cccc-cccccccccccc', '33333333-3333-3333-3333-333333333333', 'Member', 850, now() - interval '15 days')
 on conflict (group_id, user_id) do update set role = excluded.role, total_points = excluded.total_points, joined_at = excluded.joined_at;
 
-insert into public.events (id, group_id, name, description, image_url, points_reward, is_active, created_at)
+insert into public.events (
+  id, group_id, name, description, image_url, points_reward, is_active,
+  start_date, end_date, check_in_close_day_offset, check_in_close_time, created_at
+)
 values
-  ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Festival Ortigueira', 'Musica, costa y energia hasta el amanecer.', 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1200&q=80', 8, true, now() - interval '5 days'),
-  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Ribeira Sacra: Ruta Sil', 'Miradores, senderismo y vistas panoramicas.', 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=80', 12, true, now() - interval '3 days'),
-  ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Azoteas de Chueca', 'Sesion de fotografia nocturna en puntos exclusivos.', 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80', 10, true, now() - interval '2 days')
-on conflict (id) do update set group_id = excluded.group_id, name = excluded.name, description = excluded.description, image_url = excluded.image_url, points_reward = excluded.points_reward, is_active = excluded.is_active;
+  (
+    'dddddddd-dddd-dddd-dddd-dddddddddddd',
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'Salir por Vigo de noche',
+    'Noche de musica y locales por el centro.',
+    'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1200&q=80',
+    8,
+    true,
+    (now() at time zone 'Europe/Madrid')::date,
+    (now() at time zone 'Europe/Madrid')::date,
+    1,
+    time '06:00',
+    now() - interval '5 days'
+  ),
+  (
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+    'Ribeira Sacra: Ruta Sil',
+    'Miradores, senderismo y vistas panoramicas.',
+    'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=80',
+    12,
+    true,
+    (now() at time zone 'Europe/Madrid')::date,
+    (now() at time zone 'Europe/Madrid')::date,
+    0,
+    time '23:59:59',
+    now() - interval '3 days'
+  ),
+  (
+    'ffffffff-ffff-ffff-ffff-ffffffffffff',
+    'cccccccc-cccc-cccc-cccc-cccccccccccc',
+    'Festival de Ortigueira',
+    'Musica, costa y energia durante varios dias.',
+    'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80',
+    10,
+    true,
+    (now() at time zone 'Europe/Madrid')::date,
+    ((now() at time zone 'Europe/Madrid')::date + 2),
+    0,
+    time '23:59:59',
+    now() - interval '2 days'
+  )
+on conflict (id) do update set
+  group_id = excluded.group_id,
+  name = excluded.name,
+  description = excluded.description,
+  image_url = excluded.image_url,
+  points_reward = excluded.points_reward,
+  is_active = excluded.is_active,
+  start_date = excluded.start_date,
+  end_date = excluded.end_date,
+  check_in_close_day_offset = excluded.check_in_close_day_offset,
+  check_in_close_time = excluded.check_in_close_time;
 
 insert into public.check_ins (id, user_id, event_id, group_id, image_url, status, created_at, resolved_at, points_awarded)
 values

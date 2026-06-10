@@ -50,6 +50,12 @@ create table if not exists public.events (
   image_url text,
   points_reward integer not null check (points_reward > 0),
   is_active boolean not null default true,
+  start_date date not null default ((now() at time zone 'Europe/Madrid')::date),
+  end_date date not null default ((now() at time zone 'Europe/Madrid')::date),
+  check_in_close_day_offset smallint not null default 0,
+  check_in_close_time time not null default time '23:59:59',
+  constraint events_close_day_offset_valid check (check_in_close_day_offset in (0, 1)),
+  constraint events_date_range_valid check (end_date >= start_date),
   created_at timestamptz not null default now()
 );
 
@@ -76,7 +82,7 @@ create table if not exists public.validations (
 
 create index if not exists idx_group_members_user on public.group_members(user_id);
 create index if not exists idx_group_members_ranking on public.group_members(group_id, total_points desc);
-create index if not exists idx_events_group_active on public.events(group_id, is_active, created_at desc);
+create index if not exists idx_events_group_dates on public.events(group_id, start_date, end_date);
 create index if not exists idx_check_ins_group_status on public.check_ins(group_id, status, created_at desc);
 create index if not exists idx_check_ins_event on public.check_ins(event_id);
 create index if not exists idx_validations_check_in on public.validations(check_in_id);

@@ -39,6 +39,19 @@ function positiveInt(formData: FormData, key: string, fallback: number) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function eventSchedule(formData: FormData) {
+  const startDate = text(formData, "startDate");
+  const endDate = text(formData, "durationType") === "range" ? text(formData, "endDate") : startDate;
+  const nextDay = text(formData, "closeMode") === "next-day";
+
+  return {
+    startDate,
+    endDate,
+    checkInCloseDayOffset: nextDay ? 1 : 0,
+    checkInCloseTime: nextDay ? `${text(formData, "checkInCloseTime") || "06:00"}:00` : "23:59:59"
+  };
+}
+
 function messageFromError(error: unknown) {
   if (error instanceof Error) {
     if (error.message.includes(":")) {
@@ -138,11 +151,13 @@ export async function joinInviteAction(token: string, previousState: JoinInviteS
 
 export async function createEventAction(formData: FormData) {
   const groupId = text(formData, "groupId");
+  const schedule = eventSchedule(formData);
   const event = await createEvent(groupId, {
     name: text(formData, "name"),
     description: optionalText(formData, "description"),
     imageUrl: await imageUrlFromFormData(formData, "imageFile"),
-    pointsReward: positiveInt(formData, "pointsReward", 8)
+    pointsReward: positiveInt(formData, "pointsReward", 8),
+    ...schedule
   });
 
   revalidatePath("/events");
@@ -151,12 +166,14 @@ export async function createEventAction(formData: FormData) {
 }
 
 export async function updateEventAction(eventId: string, formData: FormData) {
+  const schedule = eventSchedule(formData);
   const event = await updateEvent(eventId, {
     name: text(formData, "name"),
     description: optionalText(formData, "description"),
     imageUrl: await imageUrlFromFormData(formData, "imageFile", "currentImageUrl"),
     pointsReward: positiveInt(formData, "pointsReward", 8),
-    isActive: formData.get("isActive") === "on"
+    isActive: formData.get("isActive") === "on",
+    ...schedule
   });
 
   revalidatePath("/events");

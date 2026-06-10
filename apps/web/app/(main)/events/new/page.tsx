@@ -1,4 +1,5 @@
 import { AppHeader } from "@/components/layout/AppHeader";
+import { EventScheduleFields } from "@/components/events/EventScheduleFields";
 import { Button } from "@/components/ui/Button";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
@@ -39,6 +40,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
           <TextField label="Nombre del evento" name="name" placeholder="Underground Pulse" required />
           <TextArea label="Descripcion detallada" name="description" placeholder="Que experiencia deben vivir?" />
           <TextField label="Recompensa de evento" name="pointsReward" type="number" defaultValue={8} min={1} required />
+          <EventScheduleFields />
           <div className="surface-card stack-tight" style={{ padding: 16 }}>
             <span className="badge badge-primary">
               <Star size={14} /> Convocatoria cuidada

@@ -37,6 +37,9 @@ La app web usa Supabase Auth para sesiones reales y conserva algunos datos visua
 - Auth: Supabase Auth para email/password y Google. Next.js guarda la sesion con `@supabase/ssr`, envia el `access_token` a la API y la API .NET valida JWT contra JWKS de Supabase.
 - Persistencia: Supabase Postgres via Npgsql. El backend requiere `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`; sin esa configuracion falla al arrancar.
 - Validacion de check-ins: cualquier miembro del grupo excepto el autor puede votar.
+- Fechas de eventos: cada evento ocupa un dia o un intervalo continuo e inclusivo de fechas.
+- Ventana de check-in: abre a las 00:00 del primer dia y cierra al terminar el ultimo dia o a una hora configurada de la manana siguiente, siempre en `Europe/Madrid`.
+- Estados de eventos: `Upcoming`, `Ongoing`, `Finished` y `Paused`; solo `Ongoing` admite check-ins.
 - Resolucion de check-ins: se aprueba con minimo 2 votos positivos; si no alcanza apoyo suficiente, permanece pendiente hasta expirar a las 24h.
 - Grupos pequenos: se mantiene minimo de 2 votos, por lo que hacen falta al menos 3 miembros para resolver check-ins.
 - Invitaciones: creador y administradores generan enlaces individuales de un solo uso, con 7 dias de validez. El token se almacena hasheado y la aceptacion crea perfil, membresia y consumo de forma atomica.
@@ -139,7 +142,7 @@ Nota: `npm install` reporto 2 vulnerabilidades moderadas. No se ejecuto `npm aud
 
 3. Completar flujos interactivos:
    - Crear grupo real.
-   - Crear/editar evento real.
+   - Completar la subida de imagen de eventos a Storage; la creacion, edicion y ventanas de fechas ya usan la API real.
    - Subir imagen de check-in a Storage.
    - Votar check-ins desde feed.
    - Refrescar ranking tras aprobacion.

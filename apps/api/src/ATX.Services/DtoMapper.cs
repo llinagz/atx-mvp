@@ -1,6 +1,7 @@
 using ATX.Application.DTOs;
 using ATX.Domain.Entities;
 using ATX.Domain.Enums;
+using ATX.Domain.Services;
 
 namespace ATX.Services;
 
@@ -16,7 +17,7 @@ internal static class DtoMapper
             member.TotalPoints);
     }
 
-    public static EventDto ToDto(AtxEvent atxEvent, Group group)
+    public static EventDto ToDto(AtxEvent atxEvent, Group group, DateTimeOffset utcNow)
     {
         return new EventDto(
             atxEvent.Id,
@@ -27,6 +28,11 @@ internal static class DtoMapper
             atxEvent.ImageUrl,
             atxEvent.PointsReward,
             atxEvent.IsActive,
+            atxEvent.StartDate,
+            atxEvent.EndDate,
+            atxEvent.CheckInCloseDayOffset,
+            atxEvent.CheckInCloseTime,
+            EventSchedulePolicy.GetStatus(atxEvent, utcNow),
             atxEvent.CreatedAt);
     }
 

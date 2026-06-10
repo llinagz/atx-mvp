@@ -8,9 +8,26 @@ public sealed record CreateGroupRequest(string Name, string? Description, string
 
 public sealed record UpdateGroupRequest(string Name, string? Description, string? ImageUrl);
 
-public sealed record CreateEventRequest(string Name, string? Description, string? ImageUrl, int PointsReward);
+public sealed record CreateEventRequest(
+    string Name,
+    string? Description,
+    string? ImageUrl,
+    int PointsReward,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    short CheckInCloseDayOffset,
+    TimeOnly CheckInCloseTime);
 
-public sealed record UpdateEventRequest(string Name, string? Description, string? ImageUrl, int PointsReward, bool IsActive);
+public sealed record UpdateEventRequest(
+    string Name,
+    string? Description,
+    string? ImageUrl,
+    int PointsReward,
+    bool IsActive,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    short CheckInCloseDayOffset,
+    TimeOnly CheckInCloseTime);
 
 public sealed record CreateCheckInRequest(string ImageUrl);
 

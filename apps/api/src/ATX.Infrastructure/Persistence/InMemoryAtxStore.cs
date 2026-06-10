@@ -29,6 +29,8 @@ internal sealed class InMemoryAtxStore
     private void Seed()
     {
         var now = DateTimeOffset.UtcNow;
+        var madridNow = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid"));
+        var today = DateOnly.FromDateTime(madridNow.DateTime);
 
         Profiles.AddRange([
             new Profile { Id = DemoIds.Marcos, Username = "marcos_atx", FullName = "Marcos Almeria", City = "Madrid, ES", UpdatedAt = now },
@@ -88,6 +90,10 @@ internal sealed class InMemoryAtxStore
                 ImageUrl = "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1200&q=80",
                 PointsReward = 8,
                 IsActive = true,
+                StartDate = today.AddDays(-2),
+                EndDate = today,
+                CheckInCloseDayOffset = 1,
+                CheckInCloseTime = new TimeOnly(6, 0),
                 CreatedAt = now.AddDays(-5)
             },
             new AtxEvent
@@ -99,6 +105,10 @@ internal sealed class InMemoryAtxStore
                 ImageUrl = "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=80",
                 PointsReward = 12,
                 IsActive = true,
+                StartDate = today,
+                EndDate = today,
+                CheckInCloseDayOffset = 0,
+                CheckInCloseTime = new TimeOnly(23, 59, 59),
                 CreatedAt = now.AddDays(-3)
             },
             new AtxEvent
@@ -110,6 +120,10 @@ internal sealed class InMemoryAtxStore
                 ImageUrl = "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80",
                 PointsReward = 10,
                 IsActive = true,
+                StartDate = today,
+                EndDate = today.AddDays(1),
+                CheckInCloseDayOffset = 0,
+                CheckInCloseTime = new TimeOnly(23, 59, 59),
                 CreatedAt = now.AddDays(-2)
             }
         ]);
