@@ -15,9 +15,9 @@ public sealed class InvitesController : ControllerBase
         this.groups = groups;
     }
 
-    [HttpPost("{code}/join")]
-    public Task<GroupDto> Join(string code, CancellationToken cancellationToken)
+    [HttpPost("{token}/join")]
+    public Task<GroupDto> Join(string token, CancellationToken cancellationToken)
     {
-        return groups.JoinByInviteAsync(code, cancellationToken);
+        return groups.JoinByInviteAsync(token, cancellationToken);
     }
 }

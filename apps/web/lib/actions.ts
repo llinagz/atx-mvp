@@ -19,7 +19,9 @@ import {
 import { imageUrlFromFormData } from "@/lib/form-images";
 import { normalizeTotalPointsInput } from "@/lib/member-points";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { resolveAppOriginFromHeaders } from "./auth-redirect";
 import type { ActionState } from "./action-state";
 
 function text(formData: FormData, key: string) {
@@ -73,11 +75,32 @@ export async function updateGroupAction(groupId: string, formData: FormData) {
   redirect(`/groups/${groupId}`);
 }
 
-export async function createInviteAction(groupId: string) {
-  const invite = await createInvite(groupId);
+export type InviteActionState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  joinUrl?: string;
+};
 
-  revalidatePath(`/groups/${groupId}`);
-  redirect(invite.joinUrl);
+export async function createInviteAction(
+  groupId: string,
+  previousState: InviteActionState
+): Promise<InviteActionState> {
+  void previousState;
+  try {
+    const invite = await createInvite(groupId);
+    const requestHeaders = await headers();
+    const origin = resolveAppOriginFromHeaders(requestHeaders);
+
+    return {
+      status: "success",
+      joinUrl: new URL(invite.joinUrl, origin).toString()
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message: messageFromError(error)
+    };
+  }
 }
 
 export async function deleteGroupAction(groupId: string) {
@@ -90,11 +113,27 @@ export async function deleteGroupAction(groupId: string) {
   redirect("/home");
 }
 
-export async function joinInviteAction(code: string) {
-  const group = await joinInvite(code);
+export type JoinInviteState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  groupId?: string;
+};
 
-  revalidatePath("/groups");
-  redirect(`/groups/${group.id}`);
+export async function joinInviteAction(token: string, previousState: JoinInviteState): Promise<JoinInviteState> {
+  void previousState;
+  try {
+    const group = await joinInvite(token);
+
+    return {
+      status: "success",
+      groupId: group.id
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message: messageFromError(error)
+    };
+  }
 }
 
 export async function createEventAction(formData: FormData) {

@@ -12,4 +12,6 @@ La API requiere Supabase Postgres para arrancar. Al definir `SUPABASE_DB_CONNECT
 
 La API tambien requiere Supabase Auth. `ATX.Api` valida JWT Bearer emitidos por Supabase con issuer `{SUPABASE_URL}/auth/v1`, audience `authenticated` por defecto y claves publicas JWKS desde `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`. `ATX.Infrastructure` expone el usuario autenticado mediante `ICurrentUserContext`, leyendo `sub` como UUID y `email` desde claims. El header demo `X-User-Id` solo se acepta en `Development` cuando `ATX_ALLOW_DEMO_USER_HEADER=true`; en produccion no autentica.
 
+Las invitaciones de grupo usan tokens aleatorios de 32 bytes codificados para URL. Solo se persiste SHA-256, junto con caducidad, revocacion y consumo. La vista previa se sirve mediante un servicio publico que no resuelve `ICurrentUserContext`; la aceptacion requiere JWT y bloquea la fila `group_invites` con `FOR UPDATE` para crear perfil, membresia y consumo dentro de una misma transaccion.
+
 read_when: Cambia persistencia, despliegue backend, variables de entorno o integracion Supabase.

@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using ATX.Application.Requests;
 using ATX.Application.Abstractions;
 using ATX.Application.Repositories;
@@ -42,7 +44,14 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("services require transfer when creator leaves", ServiceCreatorMustTransferToLeave),
     ("services block creator transfer to non-admins", ServiceCreatorCannotTransferToNonAdmin),
     ("services transfer creator and remove prior member", ServiceCreatorCanTransferAndLeave),
-    ("services block last creator from leaving", ServiceCreatorCannotLeaveAsLastMember)
+    ("services block last creator from leaving", ServiceCreatorCannotLeaveAsLastMember),
+    ("services let creators and admins create single-use invites", ServiceAdminsCreateInvites),
+    ("services block members from creating invites", ServiceMembersCannotCreateInvites),
+    ("services create a profile and membership when joining", ServiceInviteCreatesProfileAndMembership),
+    ("services reject a second use of an invite", ServiceInviteIsSingleUse),
+    ("services reject expired and revoked invites", ServiceInactiveInvitesFail),
+    ("services consume concurrent joins only once", ServiceConcurrentInviteJoin),
+    ("services do not duplicate an existing membership", ServiceInviteDoesNotDuplicateMembership)
 };
 
 foreach (var test in tests)
@@ -501,6 +510,156 @@ static async Task ServiceCreatorCannotLeaveAsLastMember()
         await AssertThrowsAsync<AtxException>(
             () => groups.LeaveGroupAsync(DemoIds.NightOwls, new LeaveGroupRequest(DemoIds.Marta), CancellationToken.None),
             "creator should not be able to leave as the last remaining member");
+    }
+}
+
+static async Task ServiceAdminsCreateInvites()
+{
+    var provider = BuildProvider();
+
+    await using (var creatorScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = creatorScope.ServiceProvider.GetRequiredService<IGroupService>();
+        var invite = await groups.CreateInviteAsync(DemoIds.NightOwls, CancellationToken.None);
+        AssertEqual(true, invite.JoinUrl.StartsWith("/join/", StringComparison.Ordinal), "creator invite should return a join URL");
+        AssertEqual(true, invite.ExpiresAt <= DateTimeOffset.UtcNow.AddDays(7).AddMinutes(1), "invite should expire after seven days");
+    }
+
+    await using (var creatorScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = creatorScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Marta, new UpdateMemberRoleRequest(MemberRole.Administrator), CancellationToken.None);
+    }
+
+    await using (var adminScope = CreateUserScope(provider, DemoIds.Marta))
+    {
+        var groups = adminScope.ServiceProvider.GetRequiredService<IGroupService>();
+        var invite = await groups.CreateInviteAsync(DemoIds.NightOwls, CancellationToken.None);
+        AssertEqual(true, invite.JoinUrl.StartsWith("/join/", StringComparison.Ordinal), "administrator should create invites");
+    }
+}
+
+static async Task ServiceMembersCannotCreateInvites()
+{
+    var provider = BuildProvider();
+    await using var scope = CreateUserScope(provider, DemoIds.Adrian);
+    var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => groups.CreateInviteAsync(DemoIds.NightOwls, CancellationToken.None),
+        "regular members should not create invitations");
+}
+
+static async Task ServiceInviteCreatesProfileAndMembership()
+{
+    var provider = BuildProvider();
+    var token = await CreateInviteTokenAsync(provider);
+    var newUserId = Guid.NewGuid();
+
+    await using (var joinScope = CreateUserScope(provider, newUserId))
+    {
+        var groups = joinScope.ServiceProvider.GetRequiredService<IGroupService>();
+        var joined = await groups.JoinByInviteAsync(token, CancellationToken.None);
+        AssertEqual(DemoIds.NightOwls, joined.Id, "invite should join its group");
+    }
+
+    var store = provider.GetRequiredService<InMemoryAtxStore>();
+    AssertEqual(true, store.Profiles.Any(profile => profile.Id == newUserId), "join should create a default profile");
+    AssertEqual(MemberRole.Member, store.Members.Single(member => member.GroupId == DemoIds.NightOwls && member.UserId == newUserId).Role, "join should add a member");
+}
+
+static async Task ServiceInviteIsSingleUse()
+{
+    var provider = BuildProvider();
+    var token = await CreateInviteTokenAsync(provider);
+
+    await using (var firstScope = CreateUserScope(provider, Guid.NewGuid()))
+    {
+        await firstScope.ServiceProvider.GetRequiredService<IGroupService>().JoinByInviteAsync(token, CancellationToken.None);
+    }
+
+    await using var secondScope = CreateUserScope(provider, Guid.NewGuid());
+    await AssertThrowsAsync<AtxException>(
+        () => secondScope.ServiceProvider.GetRequiredService<IGroupService>().JoinByInviteAsync(token, CancellationToken.None),
+        "a consumed invite should reject another user");
+}
+
+static async Task ServiceInactiveInvitesFail()
+{
+    var provider = BuildProvider();
+    var expiredToken = await CreateInviteTokenAsync(provider);
+    var revokedToken = await CreateInviteTokenAsync(provider);
+    var store = provider.GetRequiredService<InMemoryAtxStore>();
+    store.Invites.Single(invite => invite.TokenHash == HashToken(expiredToken)).ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1);
+    store.Invites.Single(invite => invite.TokenHash == HashToken(revokedToken)).IsRevoked = true;
+
+    await using var scope = CreateUserScope(provider, Guid.NewGuid());
+    var groups = scope.ServiceProvider.GetRequiredService<IGroupService>();
+    await AssertThrowsAsync<AtxException>(
+        () => groups.JoinByInviteAsync(expiredToken, CancellationToken.None),
+        "expired invite should fail");
+    await AssertThrowsAsync<AtxException>(
+        () => groups.JoinByInviteAsync(revokedToken, CancellationToken.None),
+        "revoked invite should fail");
+}
+
+static async Task ServiceConcurrentInviteJoin()
+{
+    var provider = BuildProvider();
+    var token = await CreateInviteTokenAsync(provider);
+    var firstScope = CreateUserScope(provider, Guid.NewGuid());
+    var firstGroups = firstScope.ServiceProvider.GetRequiredService<IGroupService>();
+    var secondScope = CreateUserScope(provider, Guid.NewGuid());
+    var secondGroups = secondScope.ServiceProvider.GetRequiredService<IGroupService>();
+
+    var attempts = new[]
+    {
+        TryJoinAsync(firstGroups, token),
+        TryJoinAsync(secondGroups, token)
+    };
+    var results = await Task.WhenAll(attempts);
+    await firstScope.DisposeAsync();
+    await secondScope.DisposeAsync();
+
+    AssertEqual(1, results.Count(success => success), "only one concurrent join should succeed");
+}
+
+static async Task ServiceInviteDoesNotDuplicateMembership()
+{
+    var provider = BuildProvider();
+    var token = await CreateInviteTokenAsync(provider);
+    var store = provider.GetRequiredService<InMemoryAtxStore>();
+    var before = store.Members.Count(member => member.GroupId == DemoIds.NightOwls && member.UserId == DemoIds.Adrian);
+
+    await using var scope = CreateUserScope(provider, DemoIds.Adrian);
+    await scope.ServiceProvider.GetRequiredService<IGroupService>().JoinByInviteAsync(token, CancellationToken.None);
+
+    var after = store.Members.Count(member => member.GroupId == DemoIds.NightOwls && member.UserId == DemoIds.Adrian);
+    AssertEqual(before, after, "existing membership should not be duplicated");
+}
+
+static async Task<string> CreateInviteTokenAsync(ServiceProvider provider)
+{
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var invite = await scope.ServiceProvider.GetRequiredService<IGroupService>().CreateInviteAsync(DemoIds.NightOwls, CancellationToken.None);
+    return invite.JoinUrl["/join/".Length..];
+}
+
+static string HashToken(string token)
+{
+    return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+}
+
+static async Task<bool> TryJoinAsync(IGroupService groups, string token)
+{
+    try
+    {
+        await groups.JoinByInviteAsync(token, CancellationToken.None);
+        return true;
+    }
+    catch (AtxException)
+    {
+        return false;
     }
 }
 

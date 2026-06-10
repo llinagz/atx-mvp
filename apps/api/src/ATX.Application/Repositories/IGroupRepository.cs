@@ -30,5 +30,7 @@ public interface IGroupRepository
 
     Task AddInviteAsync(GroupInvite invite, CancellationToken cancellationToken);
 
-    Task<GroupInvite?> GetInviteByCodeAsync(string code, CancellationToken cancellationToken);
+    Task<GroupInvite?> GetInviteByTokenHashAsync(string tokenHash, CancellationToken cancellationToken);
+
+    Task AcceptInviteAsync(string tokenHash, Profile profile, DateTimeOffset acceptedAt, CancellationToken cancellationToken);
 }

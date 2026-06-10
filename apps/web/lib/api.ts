@@ -7,6 +7,7 @@ import type {
   GroupDetailDto,
   GroupDto,
   GroupInviteDto,
+  GroupInvitePreviewDto,
   GroupMemberDto,
   ProfileDto
 } from "./api-shared";
@@ -132,8 +133,12 @@ export function createInvite(groupId: string) {
   return atxApi<GroupInviteDto>(`/groups/${groupId}/invites`, { method: "POST" });
 }
 
-export function joinInvite(code: string) {
-  return atxApi<GroupDto>(`/invites/${code}/join`, { method: "POST" });
+export function getInvitePreview(token: string) {
+  return atxApi<GroupInvitePreviewDto>(`/invites/${encodeURIComponent(token)}`);
+}
+
+export function joinInvite(token: string) {
+  return atxApi<GroupDto>(`/invites/${encodeURIComponent(token)}/join`, { method: "POST" });
 }
 
 export function getGroupEvents(groupId: string) {

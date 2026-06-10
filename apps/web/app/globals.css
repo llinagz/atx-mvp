@@ -527,6 +527,24 @@ img {
   gap: 14px;
 }
 
+.invite-share-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.invite-landing {
+  overflow: hidden;
+  padding: 22px;
+}
+
+.invite-group-image {
+  width: calc(100% + 44px);
+  height: 220px;
+  margin: -22px -22px 0;
+  object-fit: cover;
+}
+
 .help-modal-hero {
   margin-bottom: 18px;
 }
