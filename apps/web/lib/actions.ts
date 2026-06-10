@@ -195,7 +195,7 @@ export async function updateProfileAction(_: ActionState, formData: FormData): P
       username: text(formData, "username"),
       city: optionalText(formData, "city"),
       fullName: optionalText(formData, "fullName"),
-      avatarUrl: optionalText(formData, "avatarUrl")
+      avatarUrl: await imageUrlFromFormData(formData, "imageFile", "currentAvatarUrl")
     });
 
     revalidatePath("/profile");

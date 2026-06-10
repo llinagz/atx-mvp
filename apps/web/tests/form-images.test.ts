@@ -20,6 +20,15 @@ test("keeps the existing image URL when no new image is selected", async () => {
   assert.equal(imageUrl, "data:image/jpeg;base64,existing");
 });
 
+test("keeps the existing avatar URL when no new profile image is selected", async () => {
+  const formData = new FormData();
+  formData.set("currentAvatarUrl", "data:image/jpeg;base64,avatar-existing");
+
+  const imageUrl = await imageUrlFromFormData(formData, "imageFile", "currentAvatarUrl");
+
+  assert.equal(imageUrl, "data:image/jpeg;base64,avatar-existing");
+});
+
 test("rejects non-image files", async () => {
   const formData = new FormData();
   formData.set("imageFile", new File(["not an image"], "notes.txt", { type: "text/plain" }));
