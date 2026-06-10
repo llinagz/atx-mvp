@@ -5,7 +5,14 @@ import { FormMessage } from "@/components/ui/FormMessage";
 import { Button } from "@/components/ui/Button";
 import { initialActionState } from "@/lib/action-state";
 import { leaveGroupAction, updateGroupMemberPointsAction, updateGroupMemberRoleAction } from "@/lib/actions";
-import { roleLabel, type GroupMemberDto, type MemberRole } from "@/lib/api-shared";
+import type { GroupMemberDto, MemberRole } from "@/lib/api-shared";
+import {
+  adminManagementDescription,
+  buildMembershipSettingsViewModel,
+  creatorLeaveDescription,
+  memberLeaveDescription,
+  membershipRoleLabel
+} from "@/lib/group-membership";
 import { Shield, Trophy, UserMinus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
@@ -52,7 +59,7 @@ function RoleForm({
       <div className="between" style={{ alignItems: "start" }}>
         <div className="stack-tight" style={{ gap: 6 }}>
           <strong>{member.username}</strong>
-          <p className="body-copy">{member.userId === creatorId ? "Creador" : roleLabel(member.role)}</p>
+          <p className="body-copy">{membershipRoleLabel(member.role, member.userId, creatorId)}</p>
         </div>
         <span className="badge">{member.totalPoints.toLocaleString("es-ES")} pts</span>
       </div>
@@ -100,7 +107,7 @@ function PointsForm({
       <div className="between" style={{ alignItems: "start" }}>
         <div className="stack-tight" style={{ gap: 6 }}>
           <strong>{member.username}</strong>
-          <p className="body-copy">{member.userId === creatorId ? "Creador" : roleLabel(member.role)}</p>
+          <p className="body-copy">{membershipRoleLabel(member.role, member.userId, creatorId)}</p>
         </div>
         <span className="badge">{member.totalPoints.toLocaleString("es-ES")} pts</span>
       </div>
@@ -131,10 +138,7 @@ export function MembershipSettings({ groupId, creatorId, currentRole, members }:
     leaveGroupAction.bind(null, groupId),
     initialActionState
   );
-  const admins = members.filter((member) => member.role === "Administrator");
-  const manageableMembers = members.filter((member) => member.userId !== creatorId);
-  const isCreator = currentRole === "Creator";
-  const canManagePoints = currentRole === "Creator" || currentRole === "Administrator";
+  const { admins, manageableMembers, isCreator, canManagePoints } = buildMembershipSettingsViewModel(currentRole, members, creatorId);
 
   return (
     <>
@@ -161,7 +165,7 @@ export function MembershipSettings({ groupId, creatorId, currentRole, members }:
               <Users size={14} /> {admins.length}
             </span>
           </div>
-          <p className="body-copy">Promociona miembros para que puedan recibir la propiedad del grupo cuando quieras salir.</p>
+          <p className="body-copy">{adminManagementDescription}</p>
           {manageableMembers.map((member) => (
             <RoleForm creatorId={creatorId} groupId={groupId} key={member.userId} member={member} />
           ))}
@@ -172,9 +176,7 @@ export function MembershipSettings({ groupId, creatorId, currentRole, members }:
         <div className="stack-tight">
           <h2 className="section-title" style={{ color: "var(--danger)" }}>Salir del grupo</h2>
           <p className="body-copy">
-            {isCreator
-              ? "Antes de salir, transfiere la propiedad a un administrador. Despues dejaras de ver ranking, eventos y check-ins del grupo."
-              : "Dejaras de ver ranking, eventos y check-ins de este grupo."}
+            {isCreator ? creatorLeaveDescription : memberLeaveDescription}
           </p>
         </div>
         <form action={leaveAction} className="stack-tight">

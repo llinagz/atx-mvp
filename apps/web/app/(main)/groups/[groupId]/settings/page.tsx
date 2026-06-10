@@ -25,7 +25,7 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
         <h1 className="screen-title">Configurar grupo</h1>
         <p className="body-copy">
           {canManage
-            ? "Gestiona identidad, portada, miembros y eventos asociados."
+            ? "Gestiona identidad, portada, miembros, administradores y eventos asociados."
             : "Revisa tu membresia y decide si quieres seguir formando parte del grupo."}
         </p>
       </section>
