@@ -9,6 +9,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IGroupService, GroupService>();
+        services.AddScoped<IPublicInviteService, PublicInviteService>();
         services.AddScoped<IEventService, EventService>();
         services.AddScoped<ICheckInService, CheckInService>();
 

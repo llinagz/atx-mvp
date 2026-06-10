@@ -1,16 +1,15 @@
 import { EventCard } from "@/components/checkin/EventCard";
 import { RankingList } from "@/components/crew/RankingList";
+import { InviteShareDialog } from "@/components/crew/InviteShareDialog";
 import { AppHeader } from "@/components/layout/AppHeader";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { createInviteAction } from "@/lib/actions";
+import { ButtonLink } from "@/components/ui/Button";
 import { fallbackImage, getGroup } from "@/lib/api";
-import { Edit, Send, Users } from "lucide-react";
+import { Edit, Users } from "lucide-react";
 
 export default async function GroupDetailPage({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
   const detail = await getGroup(groupId);
   const crew = detail.group;
-  const inviteAction = createInviteAction.bind(null, crew.id);
   const canManage = crew.role === "Creator" || crew.role === "Administrator";
 
   return (
@@ -26,11 +25,7 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ gr
       </section>
       <div className="stats-grid">
         {canManage ? (
-          <form action={inviteAction}>
-            <Button variant="secondary" style={{ width: "100%" }}>
-              <Send size={18} /> Invitar amigos
-            </Button>
-          </form>
+          <InviteShareDialog groupId={crew.id} groupName={crew.name} />
         ) : (
           <div className="surface-card" style={{ minHeight: 52 }} />
         )}

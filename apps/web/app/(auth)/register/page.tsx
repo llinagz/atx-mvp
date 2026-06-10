@@ -7,9 +7,9 @@ import Link from "next/link";
 export default async function RegisterPage({
   searchParams
 }: {
-  searchParams: Promise<{ message?: string }>;
+  searchParams: Promise<{ message?: string; next?: string }>;
 }) {
-  const { message } = await searchParams;
+  const { message, next = "/home" } = await searchParams;
 
   return (
     <main className="auth-shell">
@@ -20,6 +20,7 @@ export default async function RegisterPage({
       </header>
 
       <form action={registerAction} className="form-card stack">
+        <input type="hidden" name="next" value={next} />
         {message ? <p className="auth-message">{message}</p> : null}
         <div className="cluster">
           <User color="var(--secondary)" />
@@ -43,7 +44,7 @@ export default async function RegisterPage({
 
       <p className="body-copy" style={{ textAlign: "center" }}>
         Ya tienes una cuenta?{" "}
-        <Link href="/login" style={{ color: "var(--primary)", fontWeight: 900 }}>
+        <Link href={`/login?next=${encodeURIComponent(next)}`} style={{ color: "var(--primary)", fontWeight: 900 }}>
           Inicia sesion
         </Link>
       </p>

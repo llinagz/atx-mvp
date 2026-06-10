@@ -114,45 +114,41 @@ internal sealed class GroupService : IGroupService
         await RequireGroupAsync(groupId, cancellationToken);
         await RequireAdminAsync(groupId, cancellationToken);
 
+        var token = InviteToken.Create();
+        var now = clock.UtcNow;
         var invite = new GroupInvite
         {
             Id = Guid.NewGuid(),
             GroupId = groupId,
-            Code = CreateInviteCode(),
+            TokenHash = InviteToken.Hash(token),
             CreatedBy = currentUser.UserId,
-            CreatedAt = clock.UtcNow,
-            ExpiresAt = clock.UtcNow.AddDays(14)
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(7)
         };
 
         await groups.AddInviteAsync(invite, cancellationToken);
-        return new GroupInviteDto(invite.Id, invite.GroupId, invite.Code, $"/join/{invite.Code}", invite.CreatedAt, invite.ExpiresAt);
+        return new GroupInviteDto(invite.Id, invite.GroupId, $"/join/{token}", invite.CreatedAt, invite.ExpiresAt.Value);
     }
 
-    public async Task<GroupDto> JoinByInviteAsync(string code, CancellationToken cancellationToken)
+    public async Task<GroupDto> JoinByInviteAsync(string token, CancellationToken cancellationToken)
     {
-        var invite = await groups.GetInviteByCodeAsync(code, cancellationToken)
-            ?? throw new AtxException(AtxErrorKind.NotFound, "invite.not_found", "Invite code was not found.");
-
-        if (invite.IsRevoked || invite.ExpiresAt <= clock.UtcNow)
+        var tokenHash = InviteToken.Hash(token);
+        var invite = await groups.GetInviteByTokenHashAsync(tokenHash, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.Conflict, "invite.invalid", "Invite is not active.");
+        var profile = await profiles.GetByIdAsync(currentUser.UserId, cancellationToken);
+        if (profile is null)
         {
-            throw new AtxException(AtxErrorKind.Conflict, "invite.expired", "Invite code is not active.");
-        }
-
-        var group = await RequireGroupAsync(invite.GroupId, cancellationToken);
-        var existing = await groups.GetMemberAsync(group.Id, currentUser.UserId, cancellationToken);
-
-        if (existing is null)
-        {
-            await groups.AddMemberAsync(new GroupMember
+            profile = new Profile
             {
-                GroupId = group.Id,
-                UserId = currentUser.UserId,
-                Role = MemberRole.Member,
-                TotalPoints = 0,
-                JoinedAt = clock.UtcNow
-            }, cancellationToken);
+                Id = currentUser.UserId,
+                Username = CreateInviteUsername(),
+                FullName = currentUser.Email,
+                UpdatedAt = clock.UtcNow
+            };
         }
 
+        await groups.AcceptInviteAsync(tokenHash, profile, clock.UtcNow, cancellationToken);
+        var group = await RequireGroupAsync(invite.GroupId, cancellationToken);
         return await MapGroupAsync(group, cancellationToken);
     }
 
@@ -303,8 +299,10 @@ internal sealed class GroupService : IGroupService
         return value.Trim();
     }
 
-    private static string CreateInviteCode()
+    private string CreateInviteUsername()
     {
-        return $"ATX-{Guid.NewGuid():N}"[..12].ToUpperInvariant();
+        var prefix = currentUser.Email?.Split('@')[0].Trim() ?? "atx_user";
+        prefix = prefix.Length > 15 ? prefix[..15] : prefix;
+        return $"{prefix}_{currentUser.UserId:N}"[..22];
     }
 }

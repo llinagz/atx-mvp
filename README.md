@@ -94,7 +94,7 @@ La configuracion versionada de la API permite localhost y previews `https://*.ve
 
 ## Supabase
 
-Aplica la migracion de `supabase/migrations/20260510190000_atx_mvp_schema.sql` sobre tu proyecto Supabase. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
+Aplica las migraciones de `supabase/migrations` en orden sobre tu proyecto Supabase. La migracion `20260610170000_secure_single_use_group_invites.sql` invalida los codigos antiguos y activa invitaciones individuales de un solo uso. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
 
 La web autentica con Supabase Auth mediante email/password y Google. Next.js guarda la sesion en cookies con `@supabase/ssr`; al llamar a la API, `apps/web/lib/api.ts` adjunta el `access_token` como `Authorization: Bearer <token>`. La API valida issuer, audience, expiracion y firma contra el JWKS publico de Supabase en `/auth/v1/.well-known/jwks.json`.
 
@@ -111,6 +111,18 @@ Checklist OAuth Google (local + preview):
    - Preview: `https://<preview>.vercel.app`
 
 Sin estas URLs, Google puede autenticar correctamente pero devolver al usuario a `/login` al fallar el intercambio del codigo OAuth.
+
+## Invitaciones a grupos
+
+Creadores y administradores pueden generar desde el detalle del grupo un enlace privado para una persona. El enlace:
+
+- usa un token aleatorio de 32 bytes y la base de datos conserva solo su hash SHA-256;
+- caduca a los 7 dias y se consume en la primera aceptacion;
+- puede compartirse mediante el selector nativo del dispositivo, WhatsApp, correo o portapapeles;
+- conserva `/join/{token}` durante login, registro, confirmacion de email y Google OAuth;
+- crea el perfil base y la membresia `Member` en una unica transaccion.
+
+La landing `GET /join/{token}` es publica. En produccion debe servirse por HTTPS para que el selector nativo y el portapapeles funcionen en navegadores compatibles. No se necesita proveedor de email ni WhatsApp Business.
 
 Para entornos de desarrollo/staging, `supabase/seed.sql` crea usuarios y datos demo. `supabase/backend-role.sql` documenta el rol privado recomendado para la API: un login `atx_backend` con permisos limitados a tablas ATX. Sustituye el placeholder de password antes de ejecutarlo y no lo commits.
 

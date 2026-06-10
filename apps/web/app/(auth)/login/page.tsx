@@ -6,9 +6,9 @@ import Link from "next/link";
 export default async function LoginPage({
   searchParams
 }: {
-  searchParams: Promise<{ message?: string }>;
+  searchParams: Promise<{ message?: string; next?: string }>;
 }) {
-  const { message } = await searchParams;
+  const { message, next = "/home" } = await searchParams;
 
   return (
     <main className="auth-shell">
@@ -19,6 +19,7 @@ export default async function LoginPage({
       </header>
 
       <form action={loginAction} className="form-card stack">
+        <input type="hidden" name="next" value={next} />
         {message ? <p className="auth-message">{message}</p> : null}
         <TextField label="Email" name="email" type="email" placeholder="tu@email.com" autoComplete="email" required />
         <div className="stack-tight">
@@ -43,7 +44,7 @@ export default async function LoginPage({
 
       <p className="body-copy" style={{ textAlign: "center" }}>
         No tienes usuario?{" "}
-        <Link href="/register" style={{ color: "var(--primary)", fontWeight: 900 }}>
+        <Link href={`/register?next=${encodeURIComponent(next)}`} style={{ color: "var(--primary)", fontWeight: 900 }}>
           Crear cuenta
         </Link>
       </p>

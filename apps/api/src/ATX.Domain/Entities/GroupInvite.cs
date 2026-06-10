@@ -6,7 +6,7 @@ public sealed class GroupInvite
 
     public Guid GroupId { get; set; }
 
-    public string Code { get; set; } = string.Empty;
+    public string TokenHash { get; set; } = string.Empty;
 
     public Guid CreatedBy { get; set; }
 
@@ -15,4 +15,8 @@ public sealed class GroupInvite
     public DateTimeOffset? ExpiresAt { get; set; }
 
     public bool IsRevoked { get; set; }
+
+    public DateTimeOffset? ConsumedAt { get; set; }
+
+    public Guid? ConsumedBy { get; set; }
 }

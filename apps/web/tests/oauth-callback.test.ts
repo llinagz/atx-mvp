@@ -36,3 +36,14 @@ test("falls back to /home when next is invalid", () => {
 
   assert.equal(result.redirectPath, "/home");
 });
+
+test("preserves a group invitation after OAuth", () => {
+  const result = resolveOAuthCallbackResult({
+    code: "oauth-code",
+    next: "/join/secure_token",
+    hasSupabaseClient: true,
+    exchangeError: false
+  });
+
+  assert.equal(result.redirectPath, "/join/secure_token");
+});

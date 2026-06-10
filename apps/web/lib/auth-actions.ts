@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getOAuthRedirectTo } from "@/lib/auth-redirect";
+import { sanitizeNextPath } from "@/lib/auth-redirect";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -10,8 +11,17 @@ function text(formData: FormData, key: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function redirectWithMessage(path: string, message: string): never {
-  redirect(`${path}?message=${encodeURIComponent(message)}`);
+function nextPath(formData: FormData) {
+  return sanitizeNextPath(text(formData, "next"));
+}
+
+function redirectWithMessage(path: string, message: string, next = "/home"): never {
+  const query = new URLSearchParams({ message });
+  if (next !== "/home") {
+    query.set("next", next);
+  }
+
+  redirect(`${path}?${query.toString()}`);
 }
 
 async function requireSupabase() {
@@ -27,13 +37,14 @@ export async function loginAction(formData: FormData) {
   const supabase = await requireSupabase();
   const email = text(formData, "email");
   const password = text(formData, "password");
+  const next = nextPath(formData);
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    redirectWithMessage("/login", error.message);
+    redirectWithMessage("/login", error.message, next);
   }
 
-  redirect("/home");
+  redirect(next);
 }
 
 export async function registerAction(formData: FormData) {
@@ -41,6 +52,7 @@ export async function registerAction(formData: FormData) {
   const fullName = text(formData, "fullName");
   const email = text(formData, "email");
   const password = text(formData, "password");
+  const next = nextPath(formData);
   const requestHeaders = await headers();
 
   const { data, error } = await supabase.auth.signUp({
@@ -48,33 +60,34 @@ export async function registerAction(formData: FormData) {
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: getOAuthRedirectTo(requestHeaders, "/home")
+      emailRedirectTo: getOAuthRedirectTo(requestHeaders, next)
     }
   });
 
   if (error) {
-    redirectWithMessage("/register", error.message);
+    redirectWithMessage("/register", error.message, next);
   }
 
   if (data.session) {
-    redirect("/home");
+    redirect(next);
   }
 
-  redirectWithMessage("/login", "Revisa tu correo para confirmar la cuenta antes de iniciar sesion.");
+  redirectWithMessage("/login", "Revisa tu correo para confirmar la cuenta antes de iniciar sesion.", next);
 }
 
-export async function googleSignInAction() {
+export async function googleSignInAction(formData: FormData) {
   const supabase = await requireSupabase();
   const requestHeaders = await headers();
+  const next = nextPath(formData);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: getOAuthRedirectTo(requestHeaders, "/home")
+      redirectTo: getOAuthRedirectTo(requestHeaders, next)
     }
   });
 
   if (error || !data.url) {
-    redirectWithMessage("/login", error?.message ?? "No se pudo iniciar sesion con Google.");
+    redirectWithMessage("/login", error?.message ?? "No se pudo iniciar sesion con Google.", next);
   }
 
   redirect(data.url);

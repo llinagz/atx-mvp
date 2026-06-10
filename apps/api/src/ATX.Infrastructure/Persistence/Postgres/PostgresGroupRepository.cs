@@ -251,29 +251,124 @@ internal sealed class PostgresGroupRepository : IGroupRepository
     public async Task AddInviteAsync(GroupInvite invite, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
-            insert into public.group_invites (id, group_id, code, created_by, created_at, expires_at, is_revoked)
-            values (@id, @groupId, @code, @createdBy, @createdAt, @expiresAt, @isRevoked)
+            insert into public.group_invites (
+                id, group_id, token_hash, created_by, created_at, expires_at,
+                is_revoked, consumed_at, consumed_by
+            )
+            values (
+                @id, @groupId, @tokenHash, @createdBy, @createdAt, @expiresAt,
+                @isRevoked, @consumedAt, @consumedBy
+            )
             """);
         command.Parameters.AddWithValue("id", invite.Id);
         command.Parameters.AddWithValue("groupId", invite.GroupId);
-        command.Parameters.AddWithValue("code", invite.Code);
+        command.Parameters.AddWithValue("tokenHash", invite.TokenHash);
         command.Parameters.AddWithValue("createdBy", invite.CreatedBy);
         command.Parameters.AddWithValue("createdAt", invite.CreatedAt);
         command.Parameters.AddWithValue("expiresAt", (object?)invite.ExpiresAt ?? DBNull.Value);
         command.Parameters.AddWithValue("isRevoked", invite.IsRevoked);
+        command.Parameters.AddWithValue("consumedAt", (object?)invite.ConsumedAt ?? DBNull.Value);
+        command.Parameters.AddWithValue("consumedBy", (object?)invite.ConsumedBy ?? DBNull.Value);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public async Task<GroupInvite?> GetInviteByCodeAsync(string code, CancellationToken cancellationToken)
+    public async Task<GroupInvite?> GetInviteByTokenHashAsync(string tokenHash, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
-            select id, group_id, code, created_by, created_at, expires_at, is_revoked
+            select id, group_id, token_hash, created_by, created_at, expires_at,
+                   is_revoked, consumed_at, consumed_by
             from public.group_invites
-            where upper(code) = upper(@code)
+            where token_hash = @tokenHash
             """);
-        command.Parameters.AddWithValue("code", code);
+        command.Parameters.AddWithValue("tokenHash", tokenHash);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken) ? PostgresMapper.ReadGroupInvite(reader) : null;
+    }
+
+    public async Task AcceptInviteAsync(
+        string tokenHash,
+        Profile profile,
+        DateTimeOffset acceptedAt,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        GroupInvite invite;
+        await using (var findInvite = new NpgsqlCommand("""
+            select id, group_id, token_hash, created_by, created_at, expires_at,
+                   is_revoked, consumed_at, consumed_by
+            from public.group_invites
+            where token_hash = @tokenHash
+            for update
+            """, connection, transaction))
+        {
+            findInvite.Parameters.AddWithValue("tokenHash", tokenHash);
+            await using var reader = await findInvite.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                throw new AtxException(AtxErrorKind.NotFound, "invite.not_found", "Invite was not found.");
+            }
+
+            invite = PostgresMapper.ReadGroupInvite(reader);
+        }
+
+        if (invite.IsRevoked)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "invite.revoked", "Invite is no longer active.");
+        }
+
+        if (invite.ConsumedAt is not null)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "invite.consumed", "Invite has already been used.");
+        }
+
+        if (invite.ExpiresAt is null || invite.ExpiresAt <= acceptedAt)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "invite.expired", "Invite has expired.");
+        }
+
+        await using (var ensureProfile = new NpgsqlCommand("""
+            insert into public.profiles (id, username, full_name, avatar_url, city, updated_at)
+            values (@id, @username, @fullName, @avatarUrl, @city, @updatedAt)
+            on conflict (id) do nothing
+            """, connection, transaction))
+        {
+            ensureProfile.Parameters.AddWithValue("id", profile.Id);
+            ensureProfile.Parameters.AddWithValue("username", profile.Username);
+            ensureProfile.Parameters.AddWithValue("fullName", (object?)profile.FullName ?? DBNull.Value);
+            ensureProfile.Parameters.AddWithValue("avatarUrl", (object?)profile.AvatarUrl ?? DBNull.Value);
+            ensureProfile.Parameters.AddWithValue("city", (object?)profile.City ?? DBNull.Value);
+            ensureProfile.Parameters.AddWithValue("updatedAt", profile.UpdatedAt);
+            await ensureProfile.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var addMember = new NpgsqlCommand("""
+            insert into public.group_members (group_id, user_id, role, total_points, joined_at)
+            values (@groupId, @userId, @role, 0, @joinedAt)
+            on conflict (group_id, user_id) do nothing
+            """, connection, transaction))
+        {
+            addMember.Parameters.AddWithValue("groupId", invite.GroupId);
+            addMember.Parameters.AddWithValue("userId", profile.Id);
+            addMember.Parameters.AddWithValue("role", ATX.Domain.Enums.MemberRole.Member.ToString());
+            addMember.Parameters.AddWithValue("joinedAt", acceptedAt);
+            await addMember.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var consumeInvite = new NpgsqlCommand("""
+            update public.group_invites
+            set consumed_at = @consumedAt, consumed_by = @consumedBy
+            where id = @id
+            """, connection, transaction))
+        {
+            consumeInvite.Parameters.AddWithValue("id", invite.Id);
+            consumeInvite.Parameters.AddWithValue("consumedAt", acceptedAt);
+            consumeInvite.Parameters.AddWithValue("consumedBy", profile.Id);
+            await consumeInvite.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task<IReadOnlyCollection<Group>> ReadGroupsAsync(

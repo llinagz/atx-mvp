@@ -47,15 +47,19 @@ internal static class PostgresMapper
     public static GroupInvite ReadGroupInvite(NpgsqlDataReader reader)
     {
         var expiresAtOrdinal = reader.GetOrdinal("expires_at");
+        var consumedAtOrdinal = reader.GetOrdinal("consumed_at");
+        var consumedByOrdinal = reader.GetOrdinal("consumed_by");
         return new GroupInvite
         {
             Id = reader.GetGuid(reader.GetOrdinal("id")),
             GroupId = reader.GetGuid(reader.GetOrdinal("group_id")),
-            Code = reader.GetString(reader.GetOrdinal("code")),
+            TokenHash = reader.GetString(reader.GetOrdinal("token_hash")),
             CreatedBy = reader.GetGuid(reader.GetOrdinal("created_by")),
             CreatedAt = reader.GetFieldValue<DateTimeOffset>(reader.GetOrdinal("created_at")),
             ExpiresAt = reader.IsDBNull(expiresAtOrdinal) ? null : reader.GetFieldValue<DateTimeOffset>(expiresAtOrdinal),
-            IsRevoked = reader.GetBoolean(reader.GetOrdinal("is_revoked"))
+            IsRevoked = reader.GetBoolean(reader.GetOrdinal("is_revoked")),
+            ConsumedAt = reader.IsDBNull(consumedAtOrdinal) ? null : reader.GetFieldValue<DateTimeOffset>(consumedAtOrdinal),
+            ConsumedBy = reader.IsDBNull(consumedByOrdinal) ? null : reader.GetGuid(consumedByOrdinal)
         };
     }
 
