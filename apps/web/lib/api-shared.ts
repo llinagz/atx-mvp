@@ -79,6 +79,7 @@ export type CheckInDto = {
   createdAt: string;
   positiveVotes: number;
   negativeVotes: number;
+  currentUserVote: boolean | null;
 };
 
 export type AvailableCheckInEventDto = {

@@ -81,6 +81,14 @@ internal sealed class InMemoryCheckInRepository : ICheckInRepository
         }
     }
 
+    public Task<ValidationVote?> GetVoteAsync(Guid checkInId, Guid validatorId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            return Task.FromResult(store.Votes.FirstOrDefault(vote => vote.CheckInId == checkInId && vote.ValidatorId == validatorId));
+        }
+    }
+
     public Task AddVoteAsync(ValidationVote vote, CancellationToken cancellationToken)
     {
         lock (store.Sync)
@@ -91,6 +99,16 @@ internal sealed class InMemoryCheckInRepository : ICheckInRepository
             }
 
             store.Votes.Add(vote);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveVoteAsync(Guid checkInId, Guid validatorId, CancellationToken cancellationToken)
+    {
+        lock (store.Sync)
+        {
+            store.Votes.RemoveAll(vote => vote.CheckInId == checkInId && vote.ValidatorId == validatorId);
         }
 
         return Task.CompletedTask;

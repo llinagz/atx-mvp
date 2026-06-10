@@ -28,6 +28,12 @@ public sealed class CheckInsController : ControllerBase
         return checkIns.CastValidationAsync(checkInId, request, cancellationToken);
     }
 
+    [HttpDelete("{checkInId:guid}/validations/me")]
+    public Task<CheckInDto> WithdrawValidation(Guid checkInId, CancellationToken cancellationToken)
+    {
+        return checkIns.WithdrawValidationAsync(checkInId, cancellationToken);
+    }
+
     [HttpDelete("{checkInId:guid}")]
     public Task Delete(Guid checkInId, CancellationToken cancellationToken)
     {

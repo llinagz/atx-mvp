@@ -57,3 +57,7 @@ function jsonInit(method: string, body: JsonBody): RequestInit {
 export function castValidation(checkInId: string, isPositive: boolean) {
   return atxApiClient<CheckInDto>(`/checkins/${checkInId}/validations`, jsonInit("POST", { isPositive }));
 }
+
+export function withdrawValidation(checkInId: string) {
+  return atxApiClient<CheckInDto>(`/checkins/${checkInId}/validations/me`, { method: "DELETE" });
+}

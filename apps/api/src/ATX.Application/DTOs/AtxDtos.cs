@@ -56,7 +56,8 @@ public sealed record CheckInDto(
     CheckInStatus Status,
     DateTimeOffset CreatedAt,
     int PositiveVotes,
-    int NegativeVotes);
+    int NegativeVotes,
+    bool? CurrentUserVote);
 
 public sealed record AvailableCheckInEventDto(Guid EventId, Guid GroupId, string GroupName, string EventName, string? Description, string? ImageUrl, int PointsReward);
 

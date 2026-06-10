@@ -19,5 +19,9 @@ public interface ICheckInRepository
 
     Task<IReadOnlyCollection<ValidationVote>> GetVotesAsync(Guid checkInId, CancellationToken cancellationToken);
 
+    Task<ValidationVote?> GetVoteAsync(Guid checkInId, Guid validatorId, CancellationToken cancellationToken);
+
     Task AddVoteAsync(ValidationVote vote, CancellationToken cancellationToken);
+
+    Task RemoveVoteAsync(Guid checkInId, Guid validatorId, CancellationToken cancellationToken);
 }
