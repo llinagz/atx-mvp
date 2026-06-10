@@ -180,3 +180,7 @@ export function getFeedCheckIns() {
 export function castValidation(checkInId: string, isPositive: boolean) {
   return atxApi<CheckInDto>(`/checkins/${checkInId}/validations`, jsonInit("POST", { isPositive }));
 }
+
+export function withdrawValidation(checkInId: string) {
+  return atxApi<CheckInDto>(`/checkins/${checkInId}/validations/me`, { method: "DELETE" });
+}

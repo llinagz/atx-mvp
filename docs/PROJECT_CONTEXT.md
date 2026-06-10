@@ -37,7 +37,7 @@ La app web usa Supabase Auth para sesiones reales y conserva algunos datos visua
 - Auth: Supabase Auth para email/password y Google. Next.js guarda la sesion con `@supabase/ssr`, envia el `access_token` a la API y la API .NET valida JWT contra JWKS de Supabase.
 - Persistencia: Supabase Postgres via Npgsql. El backend requiere `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`; sin esa configuracion falla al arrancar.
 - Validacion de check-ins: cualquier miembro del grupo excepto el autor puede votar.
-- Resolucion de check-ins: se aprueba con minimo 2 votos positivos y mayoria positiva; se rechaza con minimo 2 votos negativos y mayoria negativa; expira a las 24h.
+- Resolucion de check-ins: se aprueba con minimo 2 votos positivos; si no alcanza apoyo suficiente, permanece pendiente hasta expirar a las 24h.
 - Grupos pequenos: se mantiene minimo de 2 votos, por lo que hacen falta al menos 3 miembros para resolver check-ins.
 - Invitaciones: creador y administradores generan enlaces individuales de un solo uso, con 7 dias de validez. El token se almacena hasheado y la aceptacion crea perfil, membresia y consumo de forma atomica.
 - Extras visuales de Stitch como QR, rachas, badges, visibilidad publica o prioridad de evento son visual-only en MVP.
@@ -85,6 +85,7 @@ API:
 - `POST /api/events/{eventId}/checkins`
 - `GET /api/feed/checkins`
 - `POST /api/checkins/{checkInId}/validations`
+- `DELETE /api/checkins/{checkInId}/validations/me`
 - `DELETE /api/checkins/{checkInId}`
 - `POST /api/checkins/expire`
 

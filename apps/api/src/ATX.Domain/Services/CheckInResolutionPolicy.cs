@@ -20,25 +20,14 @@ public static class CheckInResolutionPolicy
         }
 
         var positives = votes.Count(vote => vote.IsPositive);
-        var negatives = votes.Count(vote => !vote.IsPositive);
-        var total = positives + negatives;
-
-        if (total < 2)
+        if (positives < 2)
         {
             return CheckInStatus.Pending;
         }
 
-        var positiveRatio = positives / (double)total;
-        var negativeRatio = negatives / (double)total;
-
-        if (positives > negatives && positives >= 2 && positiveRatio >= 0.5d)
+        if (positives >= 2)
         {
             return CheckInStatus.Approved;
-        }
-
-        if (negatives > positives && negatives >= 2 && negativeRatio >= 0.5d)
-        {
-            return CheckInStatus.Rejected;
         }
 
         return CheckInStatus.Pending;

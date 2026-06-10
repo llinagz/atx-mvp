@@ -97,6 +97,11 @@ internal sealed class CheckInService : ICheckInService
 
     public async Task<CheckInDto> CastValidationAsync(Guid checkInId, CastValidationRequest request, CancellationToken cancellationToken)
     {
+        if (!request.IsPositive)
+        {
+            throw new AtxException(AtxErrorKind.Validation, "checkin.negative_vote_disabled", "Negative validation votes are no longer allowed.");
+        }
+
         var checkIn = await checkIns.GetByIdAsync(checkInId, cancellationToken)
             ?? throw new AtxException(AtxErrorKind.NotFound, "checkin.not_found", "Check-in was not found.");
 
@@ -138,6 +143,29 @@ internal sealed class CheckInService : ICheckInService
             await checkIns.UpdateAsync(checkIn, cancellationToken);
         }
 
+        return await MapCheckInAsync(checkIn, cancellationToken);
+    }
+
+    public async Task<CheckInDto> WithdrawValidationAsync(Guid checkInId, CancellationToken cancellationToken)
+    {
+        var checkIn = await checkIns.GetByIdAsync(checkInId, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.NotFound, "checkin.not_found", "Check-in was not found.");
+
+        if (checkIn.Status != CheckInStatus.Pending)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "checkin.resolved", "This check-in is already resolved.");
+        }
+
+        _ = await groups.GetMemberAsync(checkIn.GroupId, currentUser.UserId, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
+
+        var existingVote = await checkIns.GetVoteAsync(checkInId, currentUser.UserId, cancellationToken);
+        if (existingVote is null)
+        {
+            throw new AtxException(AtxErrorKind.Conflict, "checkin.vote_not_found", "You have not voted on this check-in.");
+        }
+
+        await checkIns.RemoveVoteAsync(checkInId, currentUser.UserId, cancellationToken);
         return await MapCheckInAsync(checkIn, cancellationToken);
     }
 
@@ -204,7 +232,8 @@ internal sealed class CheckInService : ICheckInService
         var group = await groups.GetByIdAsync(checkIn.GroupId, cancellationToken)
             ?? throw new AtxException(AtxErrorKind.NotFound, "group.not_found", "Group was not found.");
         var votes = await checkIns.GetVotesAsync(checkIn.Id, cancellationToken);
+        var currentUserVote = votes.FirstOrDefault(vote => vote.ValidatorId == currentUser.UserId)?.IsPositive;
 
-        return DtoMapper.ToDto(checkIn, profile, atxEvent, group, votes);
+        return DtoMapper.ToDto(checkIn, profile, atxEvent, group, votes, currentUserVote);
     }
 }

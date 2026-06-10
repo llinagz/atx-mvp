@@ -35,7 +35,8 @@ internal static class DtoMapper
         Profile? profile,
         AtxEvent atxEvent,
         Group group,
-        IReadOnlyCollection<ValidationVote> votes)
+        IReadOnlyCollection<ValidationVote> votes,
+        bool? currentUserVote)
     {
         return new CheckInDto(
             checkIn.Id,
@@ -49,7 +50,8 @@ internal static class DtoMapper
             checkIn.Status,
             checkIn.CreatedAt,
             votes.Count(vote => vote.IsPositive),
-            votes.Count(vote => !vote.IsPositive));
+            votes.Count(vote => !vote.IsPositive),
+            currentUserVote);
     }
 
     public static bool IsAdmin(GroupMember member)
