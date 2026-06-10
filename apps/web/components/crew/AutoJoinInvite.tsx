@@ -24,8 +24,8 @@ export function AutoJoinInvite({ token }: { token: string }) {
 
   return (
     <form action={action} ref={formRef} className="stack-tight">
-      <Button disabled={pending} style={{ width: "100%" }}>
-        {pending ? "Entrando en el grupo..." : "Volver a intentar"}
+      <Button loading={pending} loadingText="Entrando en el grupo..." style={{ width: "100%" }}>
+        Volver a intentar
       </Button>
       {state.status === "error" ? <p className="auth-message">{state.message}</p> : null}
     </form>
