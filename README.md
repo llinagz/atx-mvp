@@ -96,7 +96,7 @@ La configuracion versionada de la API permite localhost y previews `https://*.ve
 
 ## Supabase
 
-Aplica las migraciones de `supabase/migrations` en orden sobre tu proyecto Supabase. La migracion `20260610141727_secure_single_use_group_invites.sql` invalida los codigos antiguos y activa invitaciones individuales de un solo uso. La migracion `20260610233000_event_date_windows.sql` incorpora fechas y cierre configurable a los eventos existentes. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
+Aplica las migraciones de `supabase/migrations` en orden sobre tu proyecto Supabase. La migracion `20260610141727_secure_single_use_group_invites.sql` invalida los codigos antiguos y activa invitaciones individuales de un solo uso. La migracion `20260610233000_event_date_windows.sql` incorpora fechas y cierre configurable a los eventos existentes. La migracion `20260611103000_lock_down_business_data_api.sql` retira el acceso de `anon` y `authenticated` a las tablas de negocio. El frontend usa Supabase directamente solo para Auth; los datos de negocio se sirven desde la API.
 
 La web autentica con Supabase Auth mediante email/password y Google. Next.js guarda la sesion en cookies con `@supabase/ssr`; al llamar a la API, `apps/web/lib/api.ts` adjunta el `access_token` como `Authorization: Bearer <token>`. La API valida issuer, audience, expiracion y firma contra el JWKS publico de Supabase en `/auth/v1/.well-known/jwks.json`.
 
@@ -128,7 +128,7 @@ La landing `GET /join/{token}` es publica. En produccion debe servirse por HTTPS
 
 Para entornos de desarrollo/staging, `supabase/seed.sql` crea usuarios y datos demo. `supabase/backend-role.sql` documenta el rol privado recomendado para la API: un login `atx_backend` con permisos limitados a tablas ATX. Sustituye el placeholder de password antes de ejecutarlo y no lo commits.
 
-Para probar staging con cuentas limpias creadas a mano en Supabase Auth, sigue [docs/staging-test-users.md](D:/codex/projects/ATX/docs/staging-test-users.md). Esas cuentas pueden iniciar sesion por email/password, pero no heredan grupos ni ranking del dataset demo sembrado en `supabase/seed.sql`.
+Para probar staging con cuentas limpias creadas a mano en Supabase Auth, sigue [docs/staging-test-users.md](docs/staging-test-users.md). Esas cuentas pueden iniciar sesion por email/password, pero no heredan grupos ni ranking del dataset demo sembrado en `supabase/seed.sql`.
 
 Para conectar la API a Supabase, configura en el entorno del backend una cadena Postgres privada. La API no arranca sin una de estas variables: `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`. Puedes usar formato URL `postgresql://...` o formato Npgsql `Host=...;Port=...`.
 

@@ -1,5 +1,7 @@
 # Manual Google Auth (ATX MVP)
 
+read_when: You configure or troubleshoot Google OAuth, Supabase redirect URLs, or auth callbacks.
+
 Fecha de referencia: 17/05/2026
 
 Este manual deja documentado como configurar y verificar el login con Google en este repo (`atx-mvp`) usando Supabase Auth + Next.js.
@@ -115,13 +117,3 @@ npm.cmd run smoke
 ### C) `127.0.0.1 refused to connect`
 - Causa: web no levantada en puerto 3000.
 - Solucion: `npm.cmd run dev` en `apps/web`.
-
-## 8. Cambios implementados en esta rama
-
-Rama: `codex/google-auth-robust`
-
-- Flujo OAuth endurecido (origin/forwarded headers/fallback).
-- Callback con manejo explicito de errores y sanitizacion de `next`.
-- Tests de regresion OAuth callback.
-- Botones Google en login/register con `formNoValidate`.
-- Documentacion actualizada en `README.md` y `docs/mobile-preview-deployment.md`.

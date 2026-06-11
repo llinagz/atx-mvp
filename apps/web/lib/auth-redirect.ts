@@ -50,7 +50,7 @@ export function sanitizeNextPath(value: string | null | undefined) {
     return "/home";
   }
 
-  if (value.startsWith("//")) {
+  if (value.startsWith("//") || value.includes("\\")) {
     return "/home";
   }
 
