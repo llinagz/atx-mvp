@@ -1,5 +1,7 @@
 # ATX Mobile Preview Deployment
 
+read_when: You deploy or diagnose Vercel, Render, CORS, OAuth callbacks, or mobile preview.
+
 Objetivo: probar el MVP desde movil con previews web por PR usando Supabase Postgres como persistencia compartida.
 
 read_when: You need the shared mobile preview flow. For fake users with isolated data, read `docs/isolated-staging.md` instead.
@@ -83,7 +85,9 @@ Notas:
 ## Verificacion
 
 - La preview redirige a `/login` si no hay sesion.
-- Para cuentas manuales de staging creadas en Supabase Auth, sigue [staging-test-users.md](D:/codex/projects/ATX/docs/staging-test-users.md). Deben estar confirmadas antes del login.
+- Para cuentas manuales de staging creadas en Supabase Auth, sigue
+  [staging-test-users.md](staging-test-users.md). Deben estar confirmadas antes
+  del login.
 - Tras iniciar sesion con Supabase, la preview carga `/home`, `/groups`, `/checkins` y `/profile`.
 - La web puede leer y escribir contra la API staging.
 - Las llamadas a la API incluyen `Authorization` y no dependen de `X-User-Id`.

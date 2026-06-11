@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { sanitizeNextPath } from "../lib/auth-redirect.ts";
 import { resolveOAuthCallbackResult } from "../lib/oauth-callback.ts";
 
 test("redirects to /home when code exchange succeeds", () => {
@@ -46,4 +47,9 @@ test("preserves a group invitation after OAuth", () => {
   });
 
   assert.equal(result.redirectPath, "/join/secure_token");
+});
+
+test("rejects backslashes in post-authentication return paths", () => {
+  assert.equal(sanitizeNextPath("/\\external.example"), "/home");
+  assert.equal(sanitizeNextPath("/groups/valid"), "/groups/valid");
 });
