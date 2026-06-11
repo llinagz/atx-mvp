@@ -1,100 +1,68 @@
 # ATX MVP Project Context
 
-## Que es ATX
+read_when: You need product scope, durable architectural decisions, routes, or domain rules.
 
-ATX es una red social gamificada de experiencias reales. El producto convierte planes fuera de casa en un juego privado entre grupos de amigos que crean eventos, hacen check-ins con foto, validan experiencias de otros miembros y compiten por puntos y ranking.
+## Product
 
-El MVP no busca ser una red social publica generalista. El foco es demostrar el core:
+ATX is a gamified social network for real-world experiences. Private friend
+groups create events, submit photo check-ins, validate other members, and
+compete through group points and rankings.
 
-- Grupos privados.
-- Creadores que pueden designar administradores dentro de cada grupo.
-- Eventos creados por administradores.
-- Check-ins con fotografia.
-- Validacion social por miembros del grupo.
-- Puntos y ranking por grupo.
+The MVP focuses on:
 
-## Estado actual del repo
+- Private groups with creator, administrator, and member roles.
+- Events managed by group administrators.
+- Photo check-ins validated by peers.
+- Points and ranking within each group.
 
-El repo contiene una demo local completa con:
+Public social discovery, streaks, badges, QR flows, and other visual concepts
+are outside the current backend contract unless implemented explicitly.
 
-- `apps/web`: PWA mobile-first con Next.js, React, TypeScript y Tailwind.
-- `apps/api`: backend ASP.NET Core con Clean Architecture.
-- `supabase/migrations`: migracion SQL inicial para Supabase.
-- `docs`: contexto tecnico y decisiones de arquitectura.
+## System Boundaries
 
-La app web usa Supabase Auth para sesiones reales y conserva algunos datos visuales/mock donde el MVP aun no tiene backend. La API requiere Supabase Postgres para arrancar; el modelo y los puertos estan conectados a repositorios Npgsql cuando recibe la cadena de conexion.
+- `apps/web`: mobile-first Next.js PWA.
+- `apps/api`: ASP.NET Core API using pragmatic Clean Architecture.
+- `supabase`: Supabase Auth and PostgreSQL migrations.
 
-## Decisiones tomadas
+The browser uses Supabase directly only for authentication. It sends the access
+token to the API, and the API owns authorization and all business-data access.
+The API requires PostgreSQL and Supabase JWT configuration and fails closed when
+they are absent.
 
-- Frontend: Next.js App Router, React, TypeScript, Tailwind y PWA online-first.
-- Estetica: sistema visual "Kinetic Horizon" inspirado en Google Stitch, con dark mode tonal, Solar Orange, Cyber Blue, Golden Hour, bottom nav fija y lenguaje de producto "Grupos".
-- Backend: ASP.NET Core con Controllers clasicos y Clean Architecture pragmatica:
-  - `ATX.Domain`: entidades, enums, errores y reglas puras.
-  - `ATX.Application`: DTOs, requests, puertos y contratos.
-  - `ATX.Services`: casos de uso y reglas de negocio.
-  - `ATX.Infrastructure`: persistencia Postgres, clock y current user context.
-  - `ATX.Api`: controllers, CORS, middleware y composition root.
-- Auth: Supabase Auth para email/password y Google. Next.js guarda la sesion con `@supabase/ssr`, envia el `access_token` a la API y la API .NET valida JWT contra JWKS de Supabase.
-- Persistencia: Supabase Postgres via Npgsql. El backend requiere `SUPABASE_DB_CONNECTION_STRING`, `DATABASE_URL` o `ConnectionStrings:AtxPostgres`; sin esa configuracion falla al arrancar.
-- Validacion de check-ins: cualquier miembro del grupo excepto el autor puede votar.
-- Fechas de eventos: cada evento ocupa un dia o un intervalo continuo e inclusivo de fechas.
-- Ventana de check-in: abre a las 00:00 del primer dia y cierra al terminar el ultimo dia o a una hora configurada de la manana siguiente, siempre en `Europe/Madrid`.
-- Estados de eventos: `Upcoming`, `Ongoing`, `Finished` y `Paused`; solo `Ongoing` admite check-ins.
-- Resolucion de check-ins: se aprueba con minimo 2 votos positivos; si no alcanza apoyo suficiente, permanece pendiente hasta expirar a las 24h.
-- Grupos pequenos: se mantiene minimo de 2 votos, por lo que hacen falta al menos 3 miembros para resolver check-ins.
-- Invitaciones: creador y administradores generan enlaces individuales de un solo uso, con 7 dias de validez. El token se almacena hasheado y la aceptacion crea perfil, membresia y consumo de forma atomica.
-- Extras visuales de Stitch como QR, rachas, badges, visibilidad publica o prioridad de evento son visual-only en MVP.
+## Durable Decisions
 
-## Rutas principales
+- Event date ranges are continuous and inclusive.
+- Check-in windows use `Europe/Madrid`.
+- Only ongoing events accept check-ins.
+- A check-in is approved with at least two positive votes from other group
+  members; unresolved check-ins expire after 24 hours.
+- Group invitations are single-use, expire after seven days, store only a
+  SHA-256 token hash, and are consumed transactionally.
+- Business tables are not a browser-facing Supabase Data API. The private
+  `atx_backend` database role is narrowly granted and the application performs
+  authorization.
+- Visual media currently uses transitional data URLs in some flows; production
+  storage work should use private object storage with bounded uploads.
 
-Frontend:
+## Main Routes
 
-- `/login`
-- `/register`
-- `/home`
-- `/onboarding`
-- `/groups`
-- `/groups/new`
-- `/groups/[groupId]`
-- `/groups/[groupId]/settings`
-- `/join/[token]` (publica; continua por login, registro o Google OAuth)
-- `/checkins`
-- `/checkins/[eventId]`
-- `/events`
-- `/events/new`
-- `/events/[eventId]/edit`
-- `/profile`
-  - ahora permite editar `username`, `city` y foto de perfil
+Web: `/login`, `/register`, `/home`, `/groups`, `/groups/new`,
+`/groups/[groupId]`, `/groups/[groupId]/settings`, `/join/[token]`,
+`/checkins`, `/checkins/[eventId]`, `/events`, `/events/new`,
+`/events/[eventId]/edit`, and `/profile`.
 
 API:
 
-- `GET /api/me`
-- `POST /api/me/profile`
-- `GET /api/groups`
-- `GET /api/groups/created`
-- `POST /api/groups`
-- `GET /api/groups/{groupId}`
-- `PATCH /api/groups/{groupId}`
-- `POST /api/groups/{groupId}/invites`
-- `GET /api/invites/{token}` (publico)
-- `PATCH /api/groups/{groupId}/members/{userId}/role`
-- `POST /api/groups/{groupId}/leave`
-- `POST /api/invites/{token}/join`
-- `GET /api/groups/{groupId}/events`
-- `POST /api/groups/{groupId}/events`
-- `PATCH /api/events/{eventId}`
-- `DELETE /api/events/{eventId}`
-- `GET /api/checkins/available`
-- `POST /api/events/{eventId}/checkins`
-- `GET /api/feed/checkins`
-- `POST /api/checkins/{checkInId}/validations`
-- `DELETE /api/checkins/{checkInId}/validations/me`
-- `DELETE /api/checkins/{checkInId}`
-- `POST /api/checkins/expire`
+- Profile: `GET /api/me`, `POST /api/me/profile`.
+- Groups: list, create, read, update, delete, membership roles, leave, and
+  invitations under `/api/groups` and `/api/invites`.
+- Events: list/create by group and update/delete by event.
+- Check-ins: availability, creation, feed, validation, withdrawal, deletion,
+  and expiration.
 
-## Comandos utiles
+## Local Commands
 
-Desde la raiz:
+From the repository root:
 
 ```powershell
 dotnet build ATX.slnx
@@ -102,61 +70,14 @@ dotnet run --project apps/api/tests/ATX.Tests/ATX.Tests.csproj
 dotnet run --project apps/api/src/ATX.Api/ATX.Api.csproj
 ```
 
-Desde `apps/web`:
+From `apps/web`:
 
 ```powershell
-npm.cmd install
-npm.cmd run build
-npm.cmd run smoke
 npm.cmd run dev
+npm.cmd run test
+npm.cmd run lint
+npm.cmd run build
 ```
 
-URLs locales habituales:
-
-- API: `http://localhost:5160`
-- Web dev: `http://127.0.0.1:3000`
-
-Durante la implementacion inicial tambien se uso `http://127.0.0.1:3020/home` para una revision visual con el navegador integrado.
-
-## Verificacion ya realizada
-
-- `dotnet build ATX.slnx`: correcto.
-- `dotnet run --project apps/api/tests/ATX.Tests/ATX.Tests.csproj`: correcto.
-- `npm.cmd install`: correcto.
-- `npm.cmd run build`: correcto.
-- `npm.cmd run smoke`: correcto.
-- Revision en navegador integrado de `/home`, `/groups`, `/checkins`, `/events`, `/profile`: sin errores de consola.
-
-Nota: `npm install` reporto 2 vulnerabilidades moderadas. No se ejecuto `npm audit fix --force` porque puede introducir cambios rompientes.
-
-## Proximos pasos recomendados
-
-1. Completar integracion Supabase operativa:
-   - Configurar `SUPABASE_DB_CONNECTION_STRING` en local/Render.
-   - Configurar `SUPABASE_URL` en la API.
-   - Configurar `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` en la web.
-   - Crear o revisar buckets Storage.
-
-2. Conectar el resto del frontend a API:
-   - Reemplazar datos mock restantes por queries reales.
-
-3. Completar flujos interactivos:
-   - Crear grupo real.
-   - Completar la subida de imagen de eventos a Storage; la creacion, edicion y ventanas de fechas ya usan la API real.
-   - Subir imagen de check-in a Storage.
-   - Votar check-ins desde feed.
-   - Refrescar ranking tras aprobacion.
-
-4. Endurecer calidad:
-   - Migrar test runner console a xUnit si se desea.
-   - Anadir E2E Playwright.
-   - Revisar auditoria npm.
-   - Preparar despliegue beta.
-
-## Prompt para continuar en otro chat
-
-Usa este texto al abrir otro chat:
-
-```text
-Estoy continuando el proyecto ATX MVP. Lee README.md, docs/PROJECT_CONTEXT.md, docs/backend-architecture.md y la estructura del repo antes de proponer cambios. Quiero seguir desde el estado actual.
-```
+Default local URLs are `http://localhost:5160` for the API and
+`http://127.0.0.1:3000` for the web.
