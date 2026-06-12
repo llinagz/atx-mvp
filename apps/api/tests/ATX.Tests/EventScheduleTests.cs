@@ -37,6 +37,15 @@ internal static class EventScheduleTests
         return Task.CompletedTask;
     }
 
+    public static Task DomainMultiDayGraceWindow()
+    {
+        var atxEvent = BuildEvent(new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 3, new TimeOnly(18, 30));
+
+        AssertEqual(EventStatus.Ongoing, EventSchedulePolicy.GetStatus(atxEvent, Utc(2026, 7, 6, 16, 29, 59)), "event should remain open until the configured third-day cutoff in Madrid");
+        AssertEqual(EventStatus.Finished, EventSchedulePolicy.GetStatus(atxEvent, Utc(2026, 7, 6, 16, 30, 0)), "event should close exactly at the configured third-day cutoff in Madrid");
+        return Task.CompletedTask;
+    }
+
     public static Task DomainEventWindowDaylightSaving()
     {
         var winterEvent = BuildEvent(new DateOnly(2026, 1, 15), new DateOnly(2026, 1, 15), 0, new TimeOnly(23, 59, 59));
@@ -60,7 +69,7 @@ internal static class EventScheduleTests
 
         await AssertThrowsAsync(() => eventService.CreateEventAsync(
             DemoIds.NightOwls,
-            new CreateEventRequest("Invalid close day", null, null, 2, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 2, new TimeOnly(6, 0)),
+            new CreateEventRequest("Invalid close day", null, null, 2, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 4, new TimeOnly(6, 0)),
             CancellationToken.None));
     }
 
