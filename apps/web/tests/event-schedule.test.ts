@@ -10,6 +10,7 @@ test("formats single-day and ranged events", () => {
 test("describes regular and overnight check-in closes", () => {
   assert.match(eventCloseLabel({ checkInCloseDayOffset: 0, checkInCloseTime: "23:59:59" }), /ultimo dia/);
   assert.match(eventCloseLabel({ checkInCloseDayOffset: 1, checkInCloseTime: "06:00:00" }), /06:00/);
+  assert.match(eventCloseLabel({ checkInCloseDayOffset: 3, checkInCloseTime: "18:30:00" }), /3 dias despues/);
 });
 
 test("translates event statuses", () => {
