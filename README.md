@@ -2,7 +2,7 @@
 
 Monorepo para una demo local de ATX: PWA mobile-first con Next.js, API ASP.NET Core en Clean Architecture y migracion inicial para Supabase.
 
-Los eventos pueden durar un solo dia o un intervalo continuo. Cada evento define si los check-ins cierran al terminar el ultimo dia o a una hora concreta de la manana siguiente. Las ventanas se calculan con la zona horaria `Europe/Madrid` y la API rechaza cualquier check-in fuera de plazo.
+Los eventos pueden durar un solo dia o un intervalo continuo. Cada evento define si los check-ins cierran al terminar el ultimo dia o con hasta tres dias de margen a una hora concreta. Las ventanas se calculan con la zona horaria `Europe/Madrid` y la API rechaza cualquier check-in fuera de plazo.
 
 ## Estructura
 

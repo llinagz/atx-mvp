@@ -34,7 +34,7 @@ public static class EventSchedulePolicy
         var opensAt = ToUtc(atxEvent.StartDate, TimeOnly.MinValue, timeZone);
         var closesAt = atxEvent.CheckInCloseDayOffset == 0
             ? ToUtc(atxEvent.EndDate.AddDays(1), TimeOnly.MinValue, timeZone)
-            : ToUtc(atxEvent.EndDate.AddDays(1), atxEvent.CheckInCloseTime, timeZone);
+            : ToUtc(atxEvent.EndDate.AddDays(atxEvent.CheckInCloseDayOffset), atxEvent.CheckInCloseTime, timeZone);
 
         return (opensAt, closesAt);
     }

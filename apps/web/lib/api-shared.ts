@@ -43,7 +43,7 @@ export type EventDto = {
   isActive: boolean;
   startDate: string;
   endDate: string;
-  checkInCloseDayOffset: 0 | 1;
+  checkInCloseDayOffset: 0 | 1 | 2 | 3;
   checkInCloseTime: string;
   status: EventStatus;
   createdAt: string;
@@ -98,7 +98,7 @@ export type AvailableCheckInEventDto = {
   pointsReward: number;
   startDate: string;
   endDate: string;
-  checkInCloseDayOffset: 0 | 1;
+  checkInCloseDayOffset: 0 | 1 | 2 | 3;
   checkInCloseTime: string;
 };
 
@@ -170,7 +170,11 @@ export function eventCloseLabel(event: Pick<EventDto, "checkInCloseDayOffset" | 
     return "Check-ins hasta el final del ultimo dia";
   }
 
-  return `Check-ins hasta las ${event.checkInCloseTime.slice(0, 5)} del dia siguiente`;
+  if (event.checkInCloseDayOffset === 1) {
+    return `Check-ins hasta las ${event.checkInCloseTime.slice(0, 5)} del dia siguiente`;
+  }
+
+  return `Check-ins hasta las ${event.checkInCloseTime.slice(0, 5)} ${event.checkInCloseDayOffset} dias despues`;
 }
 
 export function fallbackImage(seed: string) {

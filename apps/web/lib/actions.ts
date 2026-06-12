@@ -39,16 +39,21 @@ function positiveInt(formData: FormData, key: string, fallback: number) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function boundedInt(formData: FormData, key: string, fallback: number, min: number, max: number) {
+  const parsed = Number.parseInt(text(formData, key), 10);
+  return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
+}
+
 function eventSchedule(formData: FormData) {
   const startDate = text(formData, "startDate");
   const endDate = text(formData, "durationType") === "range" ? text(formData, "endDate") : startDate;
-  const nextDay = text(formData, "closeMode") === "next-day";
+  const closeDayOffset = boundedInt(formData, "checkInCloseDayOffset", 0, 0, 3);
 
   return {
     startDate,
     endDate,
-    checkInCloseDayOffset: nextDay ? 1 : 0,
-    checkInCloseTime: nextDay ? `${text(formData, "checkInCloseTime") || "06:00"}:00` : "23:59:59"
+    checkInCloseDayOffset: closeDayOffset,
+    checkInCloseTime: closeDayOffset > 0 ? `${text(formData, "checkInCloseTime") || "06:00"}:00` : "23:59:59"
   };
 }
 

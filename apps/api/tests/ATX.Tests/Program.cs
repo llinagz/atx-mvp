@@ -26,6 +26,7 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("domain expires pending check-ins after 24h", DomainExpiration),
     ("domain opens and closes single-day events in Madrid", EventScheduleTests.DomainSingleDayEventWindow),
     ("domain keeps overnight events open into the following morning", EventScheduleTests.DomainOvernightEventWindow),
+    ("domain keeps events open for up to three extra days when configured", EventScheduleTests.DomainMultiDayGraceWindow),
     ("domain applies Madrid daylight-saving offsets", EventScheduleTests.DomainEventWindowDaylightSaving),
     ("services reject invalid event date ranges", EventScheduleTests.ServiceRejectsInvalidEventDateRange),
     ("services only expose events inside their check-in window", EventScheduleTests.ServiceFiltersEventsByCheckInWindow),

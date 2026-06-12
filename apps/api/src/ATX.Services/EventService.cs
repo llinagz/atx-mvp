@@ -166,9 +166,9 @@ internal sealed class EventService : IEventService
             throw new AtxException(AtxErrorKind.Validation, "event.dates_invalid", "Event end date cannot be before its start date.");
         }
 
-        if (closeDayOffset is not 0 and not 1)
+        if (closeDayOffset < 0 || closeDayOffset > 3)
         {
-            throw new AtxException(AtxErrorKind.Validation, "event.close_day_invalid", "Check-in close day must be the final event day or the following day.");
+            throw new AtxException(AtxErrorKind.Validation, "event.close_day_invalid", "Check-in close day must be between the final event day and three days later.");
         }
 
         return (
