@@ -20,12 +20,12 @@ public static class CheckInResolutionPolicy
         }
 
         var positives = votes.Count(vote => vote.IsPositive);
-        if (positives < 2)
+        if (positives < 1)
         {
             return CheckInStatus.Pending;
         }
 
-        if (positives >= 2)
+        if (positives >= 1)
         {
             return CheckInStatus.Approved;
         }
