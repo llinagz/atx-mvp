@@ -21,8 +21,8 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("auth context reads Supabase subject claim", AuthContextReadsSubjectClaim),
     ("auth context rejects invalid subject claim", AuthContextRejectsInvalidSubjectClaim),
     ("auth context limits demo header to development flag", AuthContextLimitsDemoHeaderToDevelopmentFlag),
-    ("domain approves when there are at least two positive votes", DomainTwoPositiveVotesApprove),
-    ("domain keeps a single positive vote pending", DomainSinglePositiveStaysPending),
+    ("domain approves when there is at least one positive vote", DomainSinglePositiveVoteApproves),
+    ("domain keeps check-ins pending without positive votes", DomainZeroPositiveVotesStayPending),
     ("domain expires pending check-ins after 24h", DomainExpiration),
     ("domain opens and closes single-day events in Madrid", EventScheduleTests.DomainSingleDayEventWindow),
     ("domain keeps overnight events open into the following morning", EventScheduleTests.DomainOvernightEventWindow),
@@ -33,11 +33,16 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("services reject check-ins after the event window closes", EventScheduleTests.ServiceRejectsCheckInAfterWindow),
     ("services allow creator to delete group permanently", ServiceDeleteGroup),
     ("services delete related events and check-ins with the group", ServiceDeleteGroupRemovesRelatedData),
-    ("services approve after two positive peer votes and award points once", ServiceApprovalFlow),
+    ("services approve after one creator vote and award points once", ServiceCreatorApprovalFlow),
     ("services block negative validation votes", ServiceNegativeVoteDisabled),
+    ("services block members from validating check-ins", ServiceMemberCannotValidateCheckIn),
     ("services block duplicate votes", ServiceDuplicateVote),
     ("services block self validation", ServiceSelfVote),
-    ("services withdraw positive validation vote", ServiceWithdrawPositiveVote),
+    ("services allow administrators to validate check-ins", ServiceAdministratorCanValidateCheckIn),
+    ("services allow creators to validate check-ins", ServiceCreatorCanValidateCheckIn),
+    ("services allow administrators to withdraw pending validations", ServiceAdministratorCanWithdrawPendingValidation),
+    ("services allow creators to withdraw pending validations", ServiceCreatorCanWithdrawPendingValidation),
+    ("services block members from withdrawing validations", ServiceMemberCannotWithdrawValidation),
     ("services block withdrawing a missing vote", ServiceWithdrawMissingVote),
     ("services block withdrawing from resolved check-ins", ServiceWithdrawResolvedVote),
     ("services include own check-ins in feed", ServiceFeedIncludesOwnCheckIns),
@@ -145,7 +150,7 @@ static async Task AuthContextLimitsDemoHeaderToDevelopmentFlag()
     }
 }
 
-static Task DomainTwoPositiveVotesApprove()
+static Task DomainSinglePositiveVoteApproves()
 {
     var checkIn = new CheckIn
     {
@@ -155,17 +160,16 @@ static Task DomainTwoPositiveVotesApprove()
     };
     var votes = new[]
     {
-        new ValidationVote { IsPositive = true },
         new ValidationVote { IsPositive = true },
         new ValidationVote { IsPositive = false },
         new ValidationVote { IsPositive = false }
     };
 
-    AssertEqual(CheckInStatus.Approved, CheckInResolutionPolicy.Resolve(checkIn, votes, DateTimeOffset.UtcNow), "two positive votes should approve even if legacy negative votes exist");
+    AssertEqual(CheckInStatus.Approved, CheckInResolutionPolicy.Resolve(checkIn, votes, DateTimeOffset.UtcNow), "one positive vote should approve even if legacy negative votes exist");
     return Task.CompletedTask;
 }
 
-static Task DomainSinglePositiveStaysPending()
+static Task DomainZeroPositiveVotesStayPending()
 {
     var checkIn = new CheckIn
     {
@@ -175,10 +179,10 @@ static Task DomainSinglePositiveStaysPending()
     };
     var votes = new[]
     {
-        new ValidationVote { IsPositive = true }
+        new ValidationVote { IsPositive = false }
     };
 
-    AssertEqual(CheckInStatus.Pending, CheckInResolutionPolicy.Resolve(checkIn, votes, DateTimeOffset.UtcNow), "one positive vote should stay pending");
+    AssertEqual(CheckInStatus.Pending, CheckInResolutionPolicy.Resolve(checkIn, votes, DateTimeOffset.UtcNow), "check-ins without positive votes should stay pending");
     return Task.CompletedTask;
 }
 
@@ -195,7 +199,7 @@ static Task DomainExpiration()
     return Task.CompletedTask;
 }
 
-static async Task ServiceApprovalFlow()
+static async Task ServiceCreatorApprovalFlow()
 {
     var provider = BuildProvider();
 
@@ -203,14 +207,7 @@ static async Task ServiceApprovalFlow()
     {
         var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
         var updated = await checkIns.CastValidationAsync(Guid.Parse("12121212-1212-1212-1212-121212121212"), new CastValidationRequest(true), CancellationToken.None);
-        AssertEqual(CheckInStatus.Pending, updated.Status, "one positive vote is not enough");
-    }
-
-    await using (var scope = CreateUserScope(provider, DemoIds.Marta))
-    {
-        var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
-        var updated = await checkIns.CastValidationAsync(Guid.Parse("12121212-1212-1212-1212-121212121212"), new CastValidationRequest(true), CancellationToken.None);
-        AssertEqual(CheckInStatus.Approved, updated.Status, "two positive votes should approve");
+        AssertEqual(CheckInStatus.Approved, updated.Status, "one creator vote should approve");
     }
 
     await using (var scope = CreateUserScope(provider, DemoIds.Marcos))
@@ -270,11 +267,23 @@ static async Task ServiceNegativeVoteDisabled()
         "negative validation votes should be rejected");
 }
 
+static async Task ServiceMemberCannotValidateCheckIn()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marta);
+    var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => checkIns.CastValidationAsync(Guid.Parse("12121212-1212-1212-1212-121212121212"), new CastValidationRequest(true), CancellationToken.None),
+        "members should not be able to validate check-ins");
+}
+
 static async Task ServiceDuplicateVote()
 {
     var provider = BuildProvider();
 
-    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    await using var scope = CreateUserScope(provider, DemoIds.Adrian);
     var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
     await checkIns.CastValidationAsync(Guid.Parse("34343434-3434-3434-3434-343434343434"), new CastValidationRequest(true), CancellationToken.None);
 
@@ -295,26 +304,124 @@ static async Task ServiceSelfVote()
         "self vote should be rejected");
 }
 
-static async Task ServiceWithdrawPositiveVote()
+static async Task ServiceAdministratorCanValidateCheckIn()
+{
+    var provider = BuildProvider();
+
+    await using (var promoteScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var groups = promoteScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Marta, new UpdateMemberRoleRequest(MemberRole.Administrator), CancellationToken.None);
+    }
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marta);
+    var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
+    var voted = await checkIns.CastValidationAsync(Guid.Parse("12121212-1212-1212-1212-121212121212"), new CastValidationRequest(true), CancellationToken.None);
+
+    AssertEqual(CheckInStatus.Approved, voted.Status, "administrator vote should approve the check-in");
+    AssertEqual(1, voted.PositiveVotes, "administrator vote should increment positives");
+    AssertEqual(true, voted.CurrentUserVote, "feed dto should expose the current positive vote");
+}
+
+static async Task ServiceCreatorCanValidateCheckIn()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Marcos);
+    var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
+    var voted = await checkIns.CastValidationAsync(Guid.Parse("12121212-1212-1212-1212-121212121212"), new CastValidationRequest(true), CancellationToken.None);
+
+    AssertEqual(CheckInStatus.Approved, voted.Status, "creator vote should approve the check-in");
+    AssertEqual(1, voted.PositiveVotes, "creator vote should increment positives");
+    AssertEqual(true, voted.CurrentUserVote, "feed dto should expose the current positive vote");
+}
+
+static async Task ServiceAdministratorCanWithdrawPendingValidation()
 {
     var provider = BuildProvider();
     var checkInId = Guid.Parse("12121212-1212-1212-1212-121212121212");
 
-    await using (var voteScope = CreateUserScope(provider, DemoIds.Marcos))
+    await using (var promoteScope = CreateUserScope(provider, DemoIds.Marcos))
     {
-        var checkIns = voteScope.ServiceProvider.GetRequiredService<ICheckInService>();
-        var voted = await checkIns.CastValidationAsync(checkInId, new CastValidationRequest(true), CancellationToken.None);
-        AssertEqual(1, voted.PositiveVotes, "casting a positive vote should increment positives");
-        AssertEqual(true, voted.CurrentUserVote, "feed dto should expose the current positive vote");
+        var groups = promoteScope.ServiceProvider.GetRequiredService<IGroupService>();
+        await groups.UpdateMemberRoleAsync(DemoIds.NightOwls, DemoIds.Marta, new UpdateMemberRoleRequest(MemberRole.Administrator), CancellationToken.None);
+    }
+
+    await using (var seedScope = CreateUserScope(provider, DemoIds.Marta))
+    {
+        var repository = seedScope.ServiceProvider.GetRequiredService<ICheckInRepository>();
+        await repository.AddVoteAsync(new ValidationVote
+        {
+            Id = Guid.NewGuid(),
+            CheckInId = checkInId,
+            ValidatorId = DemoIds.Marta,
+            IsPositive = false,
+            CreatedAt = DateTimeOffset.UtcNow
+        }, CancellationToken.None);
+    }
+
+    await using (var withdrawScope = CreateUserScope(provider, DemoIds.Marta))
+    {
+        var checkIns = withdrawScope.ServiceProvider.GetRequiredService<ICheckInService>();
+        var updated = await checkIns.WithdrawValidationAsync(checkInId, CancellationToken.None);
+        AssertEqual(CheckInStatus.Pending, updated.Status, "withdrawing a pending validation should keep the check-in pending");
+        AssertEqual(0, updated.PositiveVotes, "withdrawing a pending validation should leave no positive votes");
+        AssertEqual(null, updated.CurrentUserVote, "withdrawing a vote should clear the current user vote");
+    }
+}
+
+static async Task ServiceCreatorCanWithdrawPendingValidation()
+{
+    var provider = BuildProvider();
+    var checkInId = Guid.Parse("12121212-1212-1212-1212-121212121212");
+
+    await using (var seedScope = CreateUserScope(provider, DemoIds.Marcos))
+    {
+        var repository = seedScope.ServiceProvider.GetRequiredService<ICheckInRepository>();
+        await repository.AddVoteAsync(new ValidationVote
+        {
+            Id = Guid.NewGuid(),
+            CheckInId = checkInId,
+            ValidatorId = DemoIds.Marcos,
+            IsPositive = false,
+            CreatedAt = DateTimeOffset.UtcNow
+        }, CancellationToken.None);
     }
 
     await using (var withdrawScope = CreateUserScope(provider, DemoIds.Marcos))
     {
         var checkIns = withdrawScope.ServiceProvider.GetRequiredService<ICheckInService>();
         var updated = await checkIns.WithdrawValidationAsync(checkInId, CancellationToken.None);
-        AssertEqual(CheckInStatus.Pending, updated.Status, "withdrawing a positive vote should keep the check-in pending");
-        AssertEqual(0, updated.PositiveVotes, "withdrawing a positive vote should decrement positives");
+        AssertEqual(CheckInStatus.Pending, updated.Status, "withdrawing a pending validation should keep the check-in pending");
+        AssertEqual(0, updated.PositiveVotes, "withdrawing a pending validation should leave no positive votes");
         AssertEqual(null, updated.CurrentUserVote, "withdrawing a vote should clear the current user vote");
+    }
+}
+
+static async Task ServiceMemberCannotWithdrawValidation()
+{
+    var provider = BuildProvider();
+    var checkInId = Guid.Parse("12121212-1212-1212-1212-121212121212");
+
+    await using (var seedScope = CreateUserScope(provider, DemoIds.Marta))
+    {
+        var repository = seedScope.ServiceProvider.GetRequiredService<ICheckInRepository>();
+        await repository.AddVoteAsync(new ValidationVote
+        {
+            Id = Guid.NewGuid(),
+            CheckInId = checkInId,
+            ValidatorId = DemoIds.Marta,
+            IsPositive = false,
+            CreatedAt = DateTimeOffset.UtcNow
+        }, CancellationToken.None);
+    }
+
+    await using (var scope = CreateUserScope(provider, DemoIds.Marta))
+    {
+        var checkIns = scope.ServiceProvider.GetRequiredService<ICheckInService>();
+        await AssertThrowsAsync<AtxException>(
+            () => checkIns.WithdrawValidationAsync(checkInId, CancellationToken.None),
+            "members should not be able to withdraw validations");
     }
 }
 
@@ -338,12 +445,6 @@ static async Task ServiceWithdrawResolvedVote()
     await using (var marcosScope = CreateUserScope(provider, DemoIds.Marcos))
     {
         var checkIns = marcosScope.ServiceProvider.GetRequiredService<ICheckInService>();
-        await checkIns.CastValidationAsync(checkInId, new CastValidationRequest(true), CancellationToken.None);
-    }
-
-    await using (var martaScope = CreateUserScope(provider, DemoIds.Marta))
-    {
-        var checkIns = martaScope.ServiceProvider.GetRequiredService<ICheckInService>();
         await checkIns.CastValidationAsync(checkInId, new CastValidationRequest(true), CancellationToken.None);
     }
 

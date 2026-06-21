@@ -133,8 +133,10 @@ internal sealed class CheckInService : ICheckInService
             throw new AtxException(AtxErrorKind.Conflict, "checkin.resolved", "This check-in is already resolved.");
         }
 
-        _ = await groups.GetMemberAsync(checkIn.GroupId, currentUser.UserId, cancellationToken)
+        var member = await groups.GetMemberAsync(checkIn.GroupId, currentUser.UserId, cancellationToken)
             ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
+
+        EnsureCanValidateCheckIns(member.Role);
 
         var existingVotes = await checkIns.GetVotesAsync(checkInId, cancellationToken);
         if (existingVotes.Any(vote => vote.ValidatorId == currentUser.UserId))
@@ -174,8 +176,10 @@ internal sealed class CheckInService : ICheckInService
             throw new AtxException(AtxErrorKind.Conflict, "checkin.resolved", "This check-in is already resolved.");
         }
 
-        _ = await groups.GetMemberAsync(checkIn.GroupId, currentUser.UserId, cancellationToken)
+        var member = await groups.GetMemberAsync(checkIn.GroupId, currentUser.UserId, cancellationToken)
             ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
+
+        EnsureCanValidateCheckIns(member.Role);
 
         var existingVote = await checkIns.GetVoteAsync(checkInId, currentUser.UserId, cancellationToken);
         if (existingVote is null)
@@ -253,5 +257,18 @@ internal sealed class CheckInService : ICheckInService
         var currentUserVote = votes.FirstOrDefault(vote => vote.ValidatorId == currentUser.UserId)?.IsPositive;
 
         return DtoMapper.ToDto(checkIn, profile, atxEvent, group, votes, currentUserVote);
+    }
+
+    private static void EnsureCanValidateCheckIns(MemberRole role)
+    {
+        if (role is MemberRole.Creator or MemberRole.Administrator)
+        {
+            return;
+        }
+
+        throw new AtxException(
+            AtxErrorKind.Forbidden,
+            "checkin.validation_requires_group_admin",
+            "Only group creators or administrators can validate check-ins.");
     }
 }
