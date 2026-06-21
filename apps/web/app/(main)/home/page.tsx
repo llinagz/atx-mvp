@@ -5,29 +5,62 @@ import { getFeedCheckIns, getMe, getMyGroups } from "@/lib/api";
 import { Plus, PlusCircle, Users } from "lucide-react";
 import Image from "next/image";
 
-export default async function HomePage() {
-  const [feedCheckIns, groups, me] = await Promise.all([getFeedCheckIns(), getMyGroups(), getMe()]);
-  const hasGroups = groups.length > 0;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
-  return (
-    <div className="stack">
-      <AppHeader />
-      <section className="stack-tight">
-        <h1 className="screen-title">
-          Lo que vivas,
-          <br />
-          <span style={{ color: "var(--primary)" }}>cuenta.</span>
-        </h1>
-        <p className="body-copy">Feed de actividad para validar experiencias reales de tus grupos.</p>
-      </section>
-      {hasGroups ? <FeedClient initialItems={feedCheckIns} currentUserId={me.id} /> : <HomeOnboardingEmptyState />}
-      {hasGroups ? (
-        <ButtonLink href="/checkins" className="fab" aria-label="Nuevo check-in">
-          <Plus />
-        </ButtonLink>
-      ) : null}
-    </div>
-  );
+export default async function HomePage() {
+  try {
+    const [feedCheckIns, groups, me] = await Promise.all([getFeedCheckIns(), getMyGroups(), getMe()]);
+    const hasGroups = groups.length > 0;
+
+    return (
+      <div className="stack">
+        <AppHeader />
+        <section className="stack-tight">
+          <h1 className="screen-title">
+            Lo que vivas,
+            <br />
+            <span style={{ color: "var(--primary)" }}>cuenta.</span>
+          </h1>
+          <p className="body-copy">Feed de actividad para validar experiencias reales de tus grupos.</p>
+        </section>
+        {hasGroups ? <FeedClient initialItems={feedCheckIns} currentUserId={me.id} /> : <HomeOnboardingEmptyState />}
+        {hasGroups ? (
+          <ButtonLink href="/checkins" className="fab" aria-label="Nuevo check-in">
+            <Plus />
+          </ButtonLink>
+        ) : null}
+      </div>
+    );
+  } catch (error) {
+    if (!isHomeDataError(error)) {
+      throw error;
+    }
+
+    console.error("[home] Failed to load home data", error);
+
+    return (
+      <div className="stack">
+        <AppHeader />
+        <section className="surface-panel stack">
+          <h1 className="section-title">No pudimos cargar tu Home</h1>
+          <p className="body-copy">
+            La sesion esta bien, pero la API no respondio a tiempo o devolvio un error al cargar tu actividad.
+          </p>
+          <div className="cluster">
+            <ButtonLink href="/home">Reintentar</ButtonLink>
+            <ButtonLink href="/login" variant="secondary">
+              Volver a iniciar sesion
+            </ButtonLink>
+          </div>
+        </section>
+      </div>
+    );
+  }
+}
+
+function isHomeDataError(error: unknown) {
+  return error instanceof Error && (error.message.startsWith("ATX API error") || error.message.includes("fetch failed"));
 }
 
 function HomeOnboardingEmptyState() {
