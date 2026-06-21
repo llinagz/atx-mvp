@@ -12,7 +12,7 @@ The MVP focuses on:
 
 - Private groups with creator, administrator, and member roles.
 - Events managed by group administrators.
-- Photo check-ins validated by peers.
+- Photo check-ins validated by group creators or administrators.
 - Points and ranking within each group.
 
 Public social discovery, streaks, badges, QR flows, and other visual concepts
@@ -34,8 +34,8 @@ they are absent.
 - Event date ranges are continuous and inclusive.
 - Check-in windows use `Europe/Madrid`.
 - Only ongoing events accept check-ins.
-- A check-in is approved with at least two positive votes from other group
-  members; unresolved check-ins expire after 24 hours.
+- A check-in is approved with one positive vote from a group creator or
+  administrator; unresolved check-ins expire after 24 hours.
 - Group invitations are single-use, expire after seven days, store only a
   SHA-256 token hash, and are consumed transactionally.
 - Business tables are not a browser-facing Supabase Data API. The private
