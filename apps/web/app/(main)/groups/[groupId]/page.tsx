@@ -50,7 +50,7 @@ export default async function GroupDetailPage({ params }: { params: Promise<{ gr
             <Users size={14} /> {crew.memberCount}
           </span>
         </div>
-        <p className="body-copy">El ranking se actualiza cuando un check-in queda aprobado por validacion social.</p>
+        <p className="body-copy">El ranking se actualiza cuando un check-in queda aprobado por un creador y/o administradores.</p>
       </section>
     </div>
   );
