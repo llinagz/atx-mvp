@@ -180,6 +180,22 @@ img {
   box-shadow: var(--shadow-soft);
 }
 
+.crew-card-link[aria-busy="true"] {
+  cursor: wait;
+}
+
+.crew-card-affordance-row {
+  min-height: 24px;
+}
+
+.crew-card-affordance {
+  min-width: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
 .ghost-border {
   border: 1px solid var(--outline);
 }
