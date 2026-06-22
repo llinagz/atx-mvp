@@ -37,7 +37,7 @@ export default async function CheckInsPage() {
         <span className="badge badge-secondary">
           <Info size={14} /> Validacion compartida
         </span>
-        <p className="body-copy">Los check-ins necesitan al menos 2 votos de miembros del grupo. En grupos pequenos hacen falta 3 miembros para resolver.</p>
+        <p className="body-copy">Los check-ins necesitan el voto del creador y/o administradores.</p>
       </section>
       {events.map((event) => (
         <EventCard event={event} key={event.id} />
@@ -46,7 +46,7 @@ export default async function CheckInsPage() {
         <span className="badge badge-primary">
           <QrCode size={14} /> Presencia verificada
         </span>
-        <p className="body-copy">Tu check-in se apoya en foto y validacion social para convertir cada asistencia en una prueba real compartida.</p>
+        <p className="body-copy">Tu check-in se apoya en foto y validacion del creador y/o administradores para convertir cada asistencia en una prueba real compartida.</p>
       </div>
     </div>
   );
