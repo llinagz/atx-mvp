@@ -69,6 +69,7 @@ internal static class PostgresMapper
         {
             Id = reader.GetGuid(reader.GetOrdinal("id")),
             GroupId = reader.GetGuid(reader.GetOrdinal("group_id")),
+            CreatedByUserId = reader.GetGuid(reader.GetOrdinal("created_by")),
             Name = reader.GetString(reader.GetOrdinal("name")),
             Description = ReadNullableString(reader, "description"),
             ImageUrl = ReadNullableString(reader, "image_url"),

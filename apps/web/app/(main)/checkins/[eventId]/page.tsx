@@ -3,13 +3,14 @@ import { Button } from "@/components/ui/Button";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { createCheckInAction } from "@/lib/actions";
 import {
+  canManageEvent,
   eventCloseLabel,
   eventStatusLabel,
   fallbackImage,
   formatEventDateRange,
   getEvent,
   getGroup,
-  isAdminRole
+  getMe
 } from "@/lib/api";
 import { Calendar, Info, Pencil, RefreshCw, Send } from "lucide-react";
 import Link from "next/link";
@@ -17,10 +18,10 @@ import Link from "next/link";
 export default async function CheckInCapturePage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const event = await getEvent(eventId);
-  const group = await getGroup(event.groupId);
+  const [group, me] = await Promise.all([getGroup(event.groupId), getMe()]);
   const publishAction = createCheckInAction.bind(null, event.id);
   const previewImage = event.imageUrl ?? fallbackImage(event.id);
-  const canEditEvent = isAdminRole(group.group.role);
+  const canEditEvent = canManageEvent(group.group.role, me.id, event);
   const canCheckIn = event.status === "Ongoing";
 
   return (
@@ -67,7 +68,7 @@ export default async function CheckInCapturePage({ params }: { params: Promise<{
               {event.status === "Upcoming"
                 ? `Los check-ins se abriran el ${formatEventDateRange(event.startDate, event.startDate)}.`
                 : event.status === "Paused"
-                  ? "Un administrador ha pausado este evento."
+                  ? "La persona creadora del evento o un administrador lo han pausado."
                   : "La ventana para hacer check-in ya ha finalizado."}
             </p>
           </section>

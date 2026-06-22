@@ -6,6 +6,8 @@ public sealed class AtxEvent
 
     public Guid GroupId { get; set; }
 
+    public Guid CreatedByUserId { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     public string? Description { get; set; }

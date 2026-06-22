@@ -22,6 +22,7 @@ internal static class DtoMapper
         return new EventDto(
             atxEvent.Id,
             atxEvent.GroupId,
+            atxEvent.CreatedByUserId,
             group.Name,
             atxEvent.Name,
             atxEvent.Description,
