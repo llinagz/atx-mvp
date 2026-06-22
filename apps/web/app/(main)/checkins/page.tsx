@@ -8,6 +8,7 @@ export default async function CheckInsPage() {
   const events: EventDto[] = available.map((event) => ({
     id: event.eventId,
     groupId: event.groupId,
+    createdByUserId: "",
     groupName: event.groupName,
     name: event.eventName,
     description: event.description,

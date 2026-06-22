@@ -1,21 +1,21 @@
 import { CrewCard } from "@/components/crew/CrewCard";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ButtonLink } from "@/components/ui/Button";
-import { getCreatedGroups } from "@/lib/api";
+import { getMyGroups } from "@/lib/api";
 import { PlusCircle, TrendingUp } from "lucide-react";
 
 export default async function EventsPage() {
-  const createdCrews = await getCreatedGroups();
+  const groups = await getMyGroups();
 
   return (
     <div className="stack">
       <AppHeader />
       <section className="stack-tight">
-        <h1 className="screen-title">Tus comunidades</h1>
-        <p className="body-copy">Gestiona eventos y grupos que has creado en la ciudad.</p>
+        <h1 className="screen-title">Tus grupos</h1>
+        <p className="body-copy">Crea planes y sigue la actividad de los grupos donde participas.</p>
       </section>
       <div className="stack">
-        {createdCrews.map((crew) => (
+        {groups.map((crew) => (
           <CrewCard crew={crew} key={crew.id} />
         ))}
       </div>
@@ -26,7 +26,7 @@ export default async function EventsPage() {
         <span className="badge badge-primary">
           <TrendingUp size={14} /> Gestion real
         </span>
-        <p className="body-copy">Cada evento que publiques quedara listo para mover a tu grupo y abrir nuevos check-ins.</p>
+        <p className="body-copy">Cada evento que publiques quedara activo al instante para que tu grupo pueda empezar con los check-ins.</p>
       </section>
     </div>
   );

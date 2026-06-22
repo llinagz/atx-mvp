@@ -4,20 +4,20 @@ import { Button } from "@/components/ui/Button";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { createEventAction } from "@/lib/actions";
-import { getCreatedGroups } from "@/lib/api";
+import { getMyGroups } from "@/lib/api";
 import { Camera, Save, Star } from "lucide-react";
 
 export default async function NewEventPage({ searchParams }: { searchParams: Promise<{ groupId?: string }> }) {
-  const [{ groupId }, groups] = await Promise.all([searchParams, getCreatedGroups()]);
+  const [{ groupId }, groups] = await Promise.all([searchParams, getMyGroups()]);
   const selectedGroupId = groupId ?? groups[0]?.id ?? "";
 
   return (
     <div className="stack">
       <AppHeader backHref="/events" />
       <section className="stack-tight">
-        <span className="eyebrow">Administracion</span>
+        <span className="eyebrow">Tu grupo</span>
         <h1 className="screen-title">Crear nuevo evento</h1>
-        <p className="body-copy">Define la proxima experiencia. Los puntos se sumaran tras validar el check-in.</p>
+        <p className="body-copy">Lanza tu plan para cualquier grupo donde seas miembro. El evento quedara activo al publicarlo.</p>
       </section>
       {groups.length > 0 ? (
         <form action={createEventAction} className="form-card stack">
@@ -53,8 +53,8 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
         </form>
       ) : (
         <section className="surface-panel stack-tight" style={{ padding: 18 }}>
-          <h2 className="section-title">Primero crea un grupo</h2>
-          <p className="body-copy">Solo los creadores o administradores pueden publicar eventos.</p>
+          <h2 className="section-title">Primero unete a un grupo</h2>
+          <p className="body-copy">Necesitas pertenecer a un grupo para publicar un evento y empezar a mover check-ins.</p>
         </section>
       )}
     </div>

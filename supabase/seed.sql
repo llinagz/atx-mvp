@@ -37,13 +37,14 @@ values
 on conflict (group_id, user_id) do update set role = excluded.role, total_points = excluded.total_points, joined_at = excluded.joined_at;
 
 insert into public.events (
-  id, group_id, name, description, image_url, points_reward, is_active,
+  id, group_id, created_by, name, description, image_url, points_reward, is_active,
   start_date, end_date, check_in_close_day_offset, check_in_close_time, created_at
 )
 values
   (
     'dddddddd-dddd-dddd-dddd-dddddddddddd',
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    '11111111-1111-1111-1111-111111111111',
     'Salir por Vigo de noche',
     'Noche de musica y locales por el centro.',
     'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1200&q=80',
@@ -58,6 +59,7 @@ values
   (
     'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+    '11111111-1111-1111-1111-111111111111',
     'Ribeira Sacra: Ruta Sil',
     'Miradores, senderismo y vistas panoramicas.',
     'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=80',
@@ -72,6 +74,7 @@ values
   (
     'ffffffff-ffff-ffff-ffff-ffffffffffff',
     'cccccccc-cccc-cccc-cccc-cccccccccccc',
+    '22222222-2222-2222-2222-222222222222',
     'Festival de Ortigueira',
     'Musica, costa y energia durante varios dias.',
     'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80',
@@ -85,6 +88,7 @@ values
   )
 on conflict (id) do update set
   group_id = excluded.group_id,
+  created_by = excluded.created_by,
   name = excluded.name,
   description = excluded.description,
   image_url = excluded.image_url,

@@ -4,14 +4,14 @@ import { Button } from "@/components/ui/Button";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { deleteGroupAction, updateGroupAction } from "@/lib/actions";
-import { getGroup } from "@/lib/api";
+import { canManageEvent, getGroup, getMe } from "@/lib/api";
 import { Camera, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { MembershipSettings } from "./MembershipSettings";
 
 export default async function GroupSettingsPage({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
-  const detail = await getGroup(groupId);
+  const [detail, me] = await Promise.all([getGroup(groupId), getMe()]);
   const crew = detail.group;
   const saveAction = updateGroupAction.bind(null, crew.id);
   const removeAction = deleteGroupAction.bind(null, crew.id);
@@ -53,19 +53,23 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
             </div>
             <Button>Guardar cambios</Button>
           </form>
-          <section className="stack">
-            <div className="between">
-              <h2 className="section-title">Eventos gestionados</h2>
-              <Link className="btn btn-ghost" href={`/events/new?groupId=${crew.id}`}>
-                <Plus size={16} /> Crear
-              </Link>
-            </div>
-            {detail.events.map((event) => (
-              <EventCard event={event} href={`/events/${event.id}/edit`} key={event.id} />
-            ))}
-          </section>
         </>
       ) : null}
+      <section className="stack">
+        <div className="between">
+          <h2 className="section-title">Eventos del grupo</h2>
+          <Link className="btn btn-ghost" href={`/events/new?groupId=${crew.id}`}>
+            <Plus size={16} /> Crear
+          </Link>
+        </div>
+        {detail.events.map((event) => (
+          <EventCard
+            event={event}
+            href={canManageEvent(crew.role, me.id, event) ? `/events/${event.id}/edit` : undefined}
+            key={event.id}
+          />
+        ))}
+      </section>
       <MembershipSettings creatorId={crew.creatorId} currentRole={crew.role} groupId={crew.id} members={detail.members} />
       {canDelete ? (
         <form action={removeAction}>

@@ -85,6 +85,7 @@ internal sealed class InMemoryAtxStore
             {
                 Id = DemoIds.FestivalOrtigueira,
                 GroupId = DemoIds.NightOwls,
+                CreatedByUserId = DemoIds.Marcos,
                 Name = "Festival Ortigueira",
                 Description = "Musica, costa y energia hasta el amanecer.",
                 ImageUrl = "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1200&q=80",
@@ -100,6 +101,7 @@ internal sealed class InMemoryAtxStore
             {
                 Id = DemoIds.RutaSil,
                 GroupId = DemoIds.Senderistas,
+                CreatedByUserId = DemoIds.Marcos,
                 Name = "Ribeira Sacra: Ruta Sil",
                 Description = "Miradores, senderismo y vistas panoramicas.",
                 ImageUrl = "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=80",
@@ -115,6 +117,7 @@ internal sealed class InMemoryAtxStore
             {
                 Id = DemoIds.AzoteasChueca,
                 GroupId = DemoIds.UrbanExplorers,
+                CreatedByUserId = DemoIds.Adrian,
                 Name = "Azoteas de Chueca",
                 Description = "Sesion de fotografia nocturna en puntos exclusivos.",
                 ImageUrl = "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80",

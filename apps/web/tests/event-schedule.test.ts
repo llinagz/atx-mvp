@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { eventCloseLabel, eventStatusLabel, formatEventDateRange } from "../lib/api-shared.ts";
+import { canManageEvent, eventCloseLabel, eventStatusLabel, formatEventDateRange } from "../lib/api-shared.ts";
 
 test("formats single-day and ranged events", () => {
   assert.equal(formatEventDateRange("2026-07-03", "2026-07-03"), "03 jul");
@@ -18,4 +18,10 @@ test("translates event statuses", () => {
   assert.equal(eventStatusLabel("Ongoing"), "En curso");
   assert.equal(eventStatusLabel("Finished"), "Finalizado");
   assert.equal(eventStatusLabel("Paused"), "Pausado");
+});
+
+test("allows event management to admins and the event creator", () => {
+  assert.equal(canManageEvent("Administrator", "member-1", { createdByUserId: "member-2" }), true);
+  assert.equal(canManageEvent("Member", "member-1", { createdByUserId: "member-1" }), true);
+  assert.equal(canManageEvent("Member", "member-1", { createdByUserId: "member-2" }), false);
 });

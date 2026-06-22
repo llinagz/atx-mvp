@@ -36,6 +36,7 @@ public sealed record GroupInvitePreviewDto(
 public sealed record EventDto(
     Guid Id,
     Guid GroupId,
+    Guid CreatedByUserId,
     string GroupName,
     string Name,
     string? Description,
