@@ -11,7 +11,7 @@ compete through group points and rankings.
 The MVP focuses on:
 
 - Private groups with creator, administrator, and member roles.
-- Events managed by group administrators.
+- Any group member can create an event; the event creator or a group administrator can later manage or delete it.
 - Photo check-ins validated by group creators or administrators.
 - Points and ranking within each group.
 

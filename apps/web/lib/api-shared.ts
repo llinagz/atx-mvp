@@ -35,6 +35,7 @@ export type GroupMemberDto = {
 export type EventDto = {
   id: string;
   groupId: string;
+  createdByUserId: string;
   groupName: string;
   name: string;
   description: string | null;
@@ -130,6 +131,10 @@ export function roleLabel(role: MemberRole) {
 
 export function isAdminRole(role: MemberRole) {
   return role === "Creator" || role === "Administrator";
+}
+
+export function canManageEvent(role: MemberRole, currentUserId: string, event: Pick<EventDto, "createdByUserId">) {
+  return isAdminRole(role) || event.createdByUserId === currentUserId;
 }
 
 export function formatShortDate(value: string | null | undefined) {

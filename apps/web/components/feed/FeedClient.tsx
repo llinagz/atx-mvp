@@ -116,7 +116,7 @@ export function FeedClient({ initialItems, currentUserId }: { initialItems: Chec
             {item.userId === currentUserId ? (
               <div className="stack-tight">
                 <p className="body-copy" style={{ color: "var(--secondary)" }}>
-                  Tu publicacion ya esta visible en Home. Otros miembros del grupo pueden validarla.
+                  Tu publicacion ya esta visible en Home. Los administradores y/o el credor pueden validarla.
                 </p>
                 {item.status === "Pending" ? (
                   <div className="stats-grid">

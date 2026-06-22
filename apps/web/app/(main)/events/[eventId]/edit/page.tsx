@@ -4,14 +4,21 @@ import { Button } from "@/components/ui/Button";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { deleteEventAction, updateEventAction } from "@/lib/actions";
-import { fallbackImage, getEvent } from "@/lib/api";
+import { canManageEvent, fallbackImage, getEvent, getGroup, getMe } from "@/lib/api";
 import { Camera, CheckCircle, Star, Trash2 } from "lucide-react";
+import { redirect } from "next/navigation";
 
 export default async function EditEventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const event = await getEvent(eventId);
+  const [group, me] = await Promise.all([getGroup(event.groupId), getMe()]);
   const saveAction = updateEventAction.bind(null, event.id);
   const removeAction = deleteEventAction.bind(null, event.id, event.groupId);
+  const canManageCurrentEvent = canManageEvent(group.group.role, me.id, event);
+
+  if (!canManageCurrentEvent) {
+    redirect(`/groups/${event.groupId}`);
+  }
 
   return (
     <div className="stack">
@@ -55,11 +62,13 @@ export default async function EditEventPage({ params }: { params: Promise<{ even
           <CheckCircle size={18} /> Actualizar evento
         </Button>
       </form>
-      <form action={removeAction}>
-        <Button variant="secondary" style={{ width: "100%", color: "var(--danger)" }}>
-          <Trash2 size={18} /> Eliminar evento
-        </Button>
-      </form>
+      {canManageCurrentEvent ? (
+        <form action={removeAction}>
+          <Button variant="secondary" style={{ width: "100%", color: "var(--danger)" }}>
+            <Trash2 size={18} /> Eliminar evento
+          </Button>
+        </form>
+      ) : null}
     </div>
   );
 }

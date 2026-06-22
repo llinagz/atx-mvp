@@ -31,6 +31,11 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("services reject invalid event date ranges", EventScheduleTests.ServiceRejectsInvalidEventDateRange),
     ("services only expose events inside their check-in window", EventScheduleTests.ServiceFiltersEventsByCheckInWindow),
     ("services reject check-ins after the event window closes", EventScheduleTests.ServiceRejectsCheckInAfterWindow),
+    ("services allow members to create events in their groups", ServiceMemberCanCreateEvent),
+    ("services allow an event creator to update their own event", ServiceEventCreatorCanUpdateOwnEvent),
+    ("services block other members from updating another member event", ServiceMemberCannotUpdateAnotherMembersEvent),
+    ("services allow administrators to delete member-created events", ServiceAdministratorCanDeleteMemberCreatedEvent),
+    ("services allow an event creator to delete their own event", ServiceEventCreatorCanDeleteOwnEvent),
     ("services allow creator to delete group permanently", ServiceDeleteGroup),
     ("services delete related events and check-ins with the group", ServiceDeleteGroupRemovesRelatedData),
     ("services approve after one creator vote and award points once", ServiceCreatorApprovalFlow),
@@ -230,6 +235,118 @@ static async Task ServiceDeleteGroup()
 
     var createdGroups = await groups.GetCreatedGroupsAsync(CancellationToken.None);
     AssertEqual(false, createdGroups.Any(group => group.Id == DemoIds.Senderistas), "deleted group should not appear in created groups");
+}
+
+static async Task ServiceMemberCanCreateEvent()
+{
+    var provider = BuildProvider();
+
+    await using var scope = CreateUserScope(provider, DemoIds.Adrian);
+    var eventService = scope.ServiceProvider.GetRequiredService<IEventService>();
+    var created = await eventService.CreateEventAsync(
+        DemoIds.NightOwls,
+        new CreateEventRequest("Noche en Malasana", "Ruta corta", null, 6, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 0, new TimeOnly(23, 59, 59)),
+        CancellationToken.None);
+
+    AssertEqual(DemoIds.Adrian, created.CreatedByUserId, "member-created event should record its creator");
+    AssertEqual(true, created.IsActive, "new events should be active immediately");
+}
+
+static async Task ServiceEventCreatorCanUpdateOwnEvent()
+{
+    var provider = BuildProvider();
+    Guid eventId;
+
+    await using (var createScope = CreateUserScope(provider, DemoIds.Adrian))
+    {
+        var eventService = createScope.ServiceProvider.GetRequiredService<IEventService>();
+        var created = await eventService.CreateEventAsync(
+            DemoIds.NightOwls,
+            new CreateEventRequest("Warm-up", null, null, 5, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 0, new TimeOnly(23, 59, 59)),
+            CancellationToken.None);
+        eventId = created.Id;
+    }
+
+    await using (var updateScope = CreateUserScope(provider, DemoIds.Adrian))
+    {
+        var eventService = updateScope.ServiceProvider.GetRequiredService<IEventService>();
+        var updated = await eventService.UpdateEventAsync(
+            eventId,
+            new UpdateEventRequest("Warm-up extendido", "Con mas gente", null, 7, true, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 4), 1, new TimeOnly(6, 0)),
+            CancellationToken.None);
+
+        AssertEqual("Warm-up extendido", updated.Name, "event creator should be able to edit own event");
+        AssertEqual(DemoIds.Adrian, updated.CreatedByUserId, "updating should preserve original creator");
+    }
+}
+
+static async Task ServiceMemberCannotUpdateAnotherMembersEvent()
+{
+    var provider = BuildProvider();
+    Guid eventId;
+
+    await using (var createScope = CreateUserScope(provider, DemoIds.Adrian))
+    {
+        var eventService = createScope.ServiceProvider.GetRequiredService<IEventService>();
+        eventId = (await eventService.CreateEventAsync(
+            DemoIds.NightOwls,
+            new CreateEventRequest("Solo mia", null, null, 5, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 0, new TimeOnly(23, 59, 59)),
+            CancellationToken.None)).Id;
+    }
+
+    await using var otherMemberScope = CreateUserScope(provider, DemoIds.Marta);
+    var eventServiceForOtherMember = otherMemberScope.ServiceProvider.GetRequiredService<IEventService>();
+
+    await AssertThrowsAsync<AtxException>(
+        () => eventServiceForOtherMember.UpdateEventAsync(
+            eventId,
+            new UpdateEventRequest("Intento ajeno", null, null, 5, true, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 0, new TimeOnly(23, 59, 59)),
+            CancellationToken.None),
+        "other members should not update an event they did not create");
+}
+
+static async Task ServiceAdministratorCanDeleteMemberCreatedEvent()
+{
+    var provider = BuildProvider();
+    Guid eventId;
+
+    await using (var createScope = CreateUserScope(provider, DemoIds.Adrian))
+    {
+        var eventService = createScope.ServiceProvider.GetRequiredService<IEventService>();
+        eventId = (await eventService.CreateEventAsync(
+            DemoIds.NightOwls,
+            new CreateEventRequest("Para borrar", null, null, 4, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 0, new TimeOnly(23, 59, 59)),
+            CancellationToken.None)).Id;
+    }
+
+    await using var adminScope = CreateUserScope(provider, DemoIds.Marcos);
+    var eventServiceForAdmin = adminScope.ServiceProvider.GetRequiredService<IEventService>();
+    await eventServiceForAdmin.DeleteEventAsync(eventId, CancellationToken.None);
+
+    var repository = adminScope.ServiceProvider.GetRequiredService<IEventRepository>();
+    AssertEqual(null, await repository.GetByIdAsync(eventId, CancellationToken.None), "administrator should be able to delete member-created events");
+}
+
+static async Task ServiceEventCreatorCanDeleteOwnEvent()
+{
+    var provider = BuildProvider();
+    Guid eventId;
+
+    await using (var createScope = CreateUserScope(provider, DemoIds.Adrian))
+    {
+        var eventService = createScope.ServiceProvider.GetRequiredService<IEventService>();
+        eventId = (await eventService.CreateEventAsync(
+            DemoIds.NightOwls,
+            new CreateEventRequest("Auto-delete", null, null, 4, new DateOnly(2026, 7, 3), new DateOnly(2026, 7, 3), 0, new TimeOnly(23, 59, 59)),
+            CancellationToken.None)).Id;
+    }
+
+    await using var creatorScope = CreateUserScope(provider, DemoIds.Adrian);
+    var eventServiceForCreator = creatorScope.ServiceProvider.GetRequiredService<IEventService>();
+    await eventServiceForCreator.DeleteEventAsync(eventId, CancellationToken.None);
+
+    var repository = creatorScope.ServiceProvider.GetRequiredService<IEventRepository>();
+    AssertEqual(null, await repository.GetByIdAsync(eventId, CancellationToken.None), "event creator should be able to delete own event");
 }
 
 static async Task ServiceDeleteGroupRemovesRelatedData()

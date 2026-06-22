@@ -47,7 +47,7 @@ internal sealed class EventService : IEventService
     public async Task<EventDto> CreateEventAsync(Guid groupId, CreateEventRequest request, CancellationToken cancellationToken)
     {
         var group = await RequireGroupAsync(groupId, cancellationToken);
-        await RequireAdminAsync(groupId, cancellationToken);
+        await RequireMembershipAsync(groupId, cancellationToken);
         var schedule = ValidateSchedule(
             request.StartDate,
             request.EndDate,
@@ -58,6 +58,7 @@ internal sealed class EventService : IEventService
         {
             Id = Guid.NewGuid(),
             GroupId = groupId,
+            CreatedByUserId = currentUser.UserId,
             Name = RequireText(request.Name, "name"),
             Description = request.Description,
             ImageUrl = request.ImageUrl,
@@ -78,7 +79,7 @@ internal sealed class EventService : IEventService
     {
         var atxEvent = await RequireEventAsync(eventId, cancellationToken);
         var group = await RequireGroupAsync(atxEvent.GroupId, cancellationToken);
-        await RequireAdminAsync(group.Id, cancellationToken);
+        await RequireEventManagementAsync(atxEvent, cancellationToken);
         var schedule = ValidateSchedule(
             request.StartDate,
             request.EndDate,
@@ -102,7 +103,7 @@ internal sealed class EventService : IEventService
     public async Task DeleteEventAsync(Guid eventId, CancellationToken cancellationToken)
     {
         var atxEvent = await RequireEventAsync(eventId, cancellationToken);
-        await RequireAdminAsync(atxEvent.GroupId, cancellationToken);
+        await RequireEventManagementAsync(atxEvent, cancellationToken);
         await events.DeleteAsync(eventId, cancellationToken);
     }
 
@@ -122,6 +123,22 @@ internal sealed class EventService : IEventService
     {
         _ = await groups.GetMemberAsync(groupId, currentUser.UserId, cancellationToken)
             ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
+    }
+
+    private async Task RequireEventManagementAsync(AtxEvent atxEvent, CancellationToken cancellationToken)
+    {
+        var member = await groups.GetMemberAsync(atxEvent.GroupId, currentUser.UserId, cancellationToken)
+            ?? throw new AtxException(AtxErrorKind.Forbidden, "group.not_member", "User is not a member of this group.");
+
+        if (DtoMapper.IsAdmin(member) || atxEvent.CreatedByUserId == currentUser.UserId)
+        {
+            return;
+        }
+
+        throw new AtxException(
+            AtxErrorKind.Forbidden,
+            "event.not_manager",
+            "Only the event creator or a group administrator can manage this event.");
     }
 
     private async Task RequireAdminAsync(Guid groupId, CancellationToken cancellationToken)

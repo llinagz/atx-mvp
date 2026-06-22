@@ -148,6 +148,7 @@ internal static class EventScheduleTests
         {
             Id = Guid.NewGuid(),
             GroupId = DemoIds.NightOwls,
+            CreatedByUserId = DemoIds.Marcos,
             Name = "Scheduled event",
             PointsReward = 2,
             IsActive = true,
