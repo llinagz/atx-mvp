@@ -11,7 +11,7 @@ export default function NewGroupPage() {
       <AppHeader backHref="/groups" />
       <section className="stack-tight">
         <h1 className="screen-title">Forja tu Comunidad</h1>
-        <p className="body-copy">Define el pulso de tu proximo grupo de exploracion urbana o aventura al aire libre.</p>
+        <p className="body-copy">Define el pulso de tu próximo grupo de juerga urbana o aventura al aire libre.</p>
       </section>
       <form action={createGroupAction} className="form-card stack">
         <div className="surface-card stack-tight" style={{ padding: 24, color: "var(--on-surface)" }}>
@@ -21,12 +21,11 @@ export default function NewGroupPage() {
         </div>
         <PhotoField label="Foto de portada" name="imageFile" hint="Formatos de imagen habituales, como JPG, PNG o WebP." />
         <TextField label="Nombre del grupo" name="name" placeholder="Cumbres & Cafe" required />
-        <TextArea label="Descripcion motivadora" name="description" placeholder="Que hace unico a este grupo?" />
+        <TextArea label="Descripcion motivadora" name="description" placeholder="¿Qué hace unico a este grupo?" />
         <div className="stats-grid">
           <span className="badge badge-secondary">
             <Globe2 size={14} /> Circulo privado
           </span>
-          <span className="badge badge-primary">Aventura</span>
         </div>
         <Button>
           <Rocket size={18} /> Crear grupo
