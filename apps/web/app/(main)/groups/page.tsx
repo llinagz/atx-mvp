@@ -17,7 +17,7 @@ export default async function GroupsPage() {
 
       <section className="surface-panel stack" style={{ padding: 18 }}>
         <span className="badge badge-primary">
-          <Sparkles size={14} /> Tienes una nueva idea?
+          <Sparkles size={14} /> ¿Tienes una nueva idea?
         </span>
         <h2 className="section-title">Lidera tu propia comunidad</h2>
         <p className="body-copy">Organiza rutas urbanas, escapadas a la montana o noches memorables.</p>
