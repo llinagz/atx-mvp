@@ -52,9 +52,9 @@ export default async function ProfilePage() {
       </section>
       <section className="surface-panel stack-tight" style={{ padding: 18 }}>
         <span className="badge badge-primary">
-          <Medal size={14} /> Huella ATX
+          <Medal size={14} /> Deja tu huella en ATX
         </span>
-        <h2 className="section-title">Explorador de la Sierra</h2>
+        <h2 className="section-title">¡Sal a explorar!</h2>
         <p className="body-copy">Cada experiencia suma presencia en tu perfil y refuerza como te reconoce tu grupo.</p>
       </section>
     </div>

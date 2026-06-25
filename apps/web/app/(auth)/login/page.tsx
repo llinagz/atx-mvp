@@ -25,9 +25,6 @@ export default async function LoginPage({
         <div className="stack-tight">
           <div className="between">
             <span className="eyebrow">Contrasena</span>
-            <Link href="/login" className="eyebrow muted">
-              Olvidaste la clave?
-            </Link>
           </div>
           <input className="input" name="password" type="password" placeholder="••••••••" aria-label="Contrasena" autoComplete="current-password" required />
         </div>
@@ -43,7 +40,7 @@ export default async function LoginPage({
       </form>
 
       <p className="body-copy" style={{ textAlign: "center" }}>
-        No tienes usuario?{" "}
+        ¿No tienes usuario?{" "}
         <Link href={`/register?next=${encodeURIComponent(next)}`} style={{ color: "var(--primary)", fontWeight: 900 }}>
           Crear cuenta
         </Link>
