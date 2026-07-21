@@ -1,4 +1,4 @@
-import { roleLabel, type GroupMemberDto } from "@/lib/api";
+import { fallbackImage, roleLabel, type GroupMemberDto } from "@/lib/api";
 import { Medal } from "lucide-react";
 
 export function RankingList({ members }: { members: GroupMemberDto[] }) {
@@ -14,6 +14,11 @@ export function RankingList({ members }: { members: GroupMemberDto[] }) {
         <div className="between surface-card" style={{ padding: 14, borderRadius: 16 }} key={member.userId}>
           <div className="cluster">
             <strong style={{ color: index === 0 ? "var(--tertiary)" : "var(--on-muted)", width: 26 }}>#{index + 1}</strong>
+            <img
+              className="ranking-avatar"
+              src={member.avatarUrl ?? fallbackImage(member.userId)}
+              alt={`Foto de perfil de ${member.username}`}
+            />
             <div>
               <strong>{member.username}</strong>
               <p className="body-copy">{roleLabel(member.role)}</p>
