@@ -14,3 +14,5 @@ apps/web/node_modules/
 apps/api/**/bin/
 apps/api/**/obj/
 *.agent
+output/imagegen/
+output/imagegen/
