@@ -11,12 +11,12 @@ import Link from "next/link";
 export function EventCard({ event, href }: { event: EventDto; href?: string }) {
   return (
     <Link href={href ?? `/checkins/${event.id}`} className="surface-panel stack" style={{ padding: 14 }}>
-      <div className="media-card">
+      <div className="media-card event-card-media">
         <img src={event.imageUrl ?? fallbackImage(event.id)} alt={event.name} />
         <div className="media-content stack-tight">
           <span className="badge badge-secondary">{event.groupName}</span>
           <h2 className="section-title">{event.name}</h2>
-          <p className="body-copy">{event.description ?? "Experiencia activa del grupo."}</p>
+          <p className="body-copy event-card-description">{event.description ?? "Experiencia activa del grupo."}</p>
         </div>
       </div>
       <div className="between" style={{ paddingInline: 4 }}>

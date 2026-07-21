@@ -37,6 +37,7 @@ export default async function CheckInCapturePage({ params }: { params: Promise<{
           <span className="eyebrow">Evento actual</span>
           <h1 className="section-title">{event.name}</h1>
           <p className="body-copy">{event.groupName}</p>
+          {event.description ? <p className="body-copy event-detail-description">{event.description}</p> : null}
           <p className="body-copy">
             <Calendar size={15} style={{ display: "inline", marginRight: 6 }} />
             {formatEventDateRange(event.startDate, event.endDate)}
