@@ -13,14 +13,18 @@ using ATX.Infrastructure;
 using ATX.Infrastructure.Persistence;
 using ATX.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 
 var tests = new List<(string Name, Func<Task> Run)>
 {
     ("auth context reads Supabase subject claim", AuthContextReadsSubjectClaim),
     ("auth context rejects invalid subject claim", AuthContextRejectsInvalidSubjectClaim),
     ("auth context limits demo header to development flag", AuthContextLimitsDemoHeaderToDevelopmentFlag),
+    ("infrastructure disables unavailable GSS encryption", InfrastructureDisablesGssEncryption),
+    ("missing media configuration does not block data services", MissingMediaConfigurationDoesNotBlockDataServices),
     ("domain approves when there is at least one positive vote", DomainSinglePositiveVoteApproves),
     ("domain keeps check-ins pending without positive votes", DomainZeroPositiveVotesStayPending),
     ("domain expires pending check-ins after 24h", DomainExpiration),
@@ -152,6 +156,57 @@ static async Task AuthContextLimitsDemoHeaderToDevelopmentFlag()
     {
         Environment.SetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING", previousConnectionString);
         Environment.SetEnvironmentVariable("ATX_ALLOW_DEMO_USER_HEADER", previousDemoFlag);
+    }
+}
+
+static Task InfrastructureDisablesGssEncryption()
+{
+    var previousConnectionString = Environment.GetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING");
+
+    try
+    {
+        Environment.SetEnvironmentVariable(
+            "SUPABASE_DB_CONNECTION_STRING",
+            "Host=localhost;Port=5432;Database=postgres;Username=test;Password=test;SSL Mode=Require");
+
+        using var provider = BuildInfrastructureProvider("Production");
+        var dataSource = provider.GetRequiredService<NpgsqlDataSource>();
+        var builder = new NpgsqlConnectionStringBuilder(dataSource.ConnectionString);
+
+        AssertEqual(GssEncryptionMode.Disable, builder.GssEncryptionMode, "infrastructure should not probe for GSS libraries");
+        AssertEqual(SslMode.Require, builder.SslMode, "disabling GSS should preserve TLS");
+        return Task.CompletedTask;
+    }
+    finally
+    {
+        Environment.SetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING", previousConnectionString);
+    }
+}
+
+static async Task MissingMediaConfigurationDoesNotBlockDataServices()
+{
+    var previousConnectionString = Environment.GetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING");
+    var previousSupabaseUrl = Environment.GetEnvironmentVariable("SUPABASE_URL");
+    var previousServiceRoleKey = Environment.GetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY");
+
+    try
+    {
+        Environment.SetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING", "Host=localhost;Port=5432;Database=postgres;Username=test;Password=test");
+        Environment.SetEnvironmentVariable("SUPABASE_URL", null);
+        Environment.SetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY", null);
+
+        using var provider = BuildInfrastructureProvider("Production");
+        var signer = provider.GetRequiredService<IMediaSigner>();
+
+        await AssertThrowsAsync<InvalidOperationException>(
+            () => signer.CreateSignedUrlAsync("avatars", "user/photo.jpg", CancellationToken.None),
+            "media signing should explain missing configuration only when requested");
+    }
+    finally
+    {
+        Environment.SetEnvironmentVariable("SUPABASE_DB_CONNECTION_STRING", previousConnectionString);
+        Environment.SetEnvironmentVariable("SUPABASE_URL", previousSupabaseUrl);
+        Environment.SetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY", previousServiceRoleKey);
     }
 }
 
@@ -1043,6 +1098,7 @@ static AsyncServiceScope CreateUserScope(ServiceProvider provider, Guid userId)
 static ServiceProvider BuildInfrastructureProvider(string environmentName)
 {
     var services = new ServiceCollection();
+    services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
     services.AddSingleton<IHostEnvironment>(new TestHostEnvironment(environmentName));
     services.AddAtxInfrastructure();
     return services.BuildServiceProvider();
