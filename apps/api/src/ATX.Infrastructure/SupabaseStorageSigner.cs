@@ -9,20 +9,30 @@ namespace ATX.Infrastructure;
 internal sealed class SupabaseStorageSigner : IMediaSigner
 {
     private readonly HttpClient client;
+    private readonly string? configurationError;
 
     public SupabaseStorageSigner(HttpClient client, IConfiguration configuration)
     {
         var url = Environment.GetEnvironmentVariable("SUPABASE_URL") ?? configuration["Supabase:Url"];
         var key = Environment.GetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY") ?? configuration["Supabase:ServiceRoleKey"];
-        if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(key)) throw new InvalidOperationException("Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for private media.");
-        client.BaseAddress = new Uri(url.TrimEnd('/') + "/storage/v1/");
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
-        client.DefaultRequestHeaders.Add("apikey", key);
         this.client = client;
+        if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(key))
+        {
+            configurationError = "Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for private media.";
+            return;
+        }
+
+        client.BaseAddress = new Uri(url.TrimEnd('/') + "/storage/v1/");
+        client.DefaultRequestHeaders.Add("apikey", key);
+        if (!key.StartsWith("sb_secret_", StringComparison.Ordinal))
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        }
     }
 
     public async Task<string> CreateSignedUrlAsync(string bucket, string path, CancellationToken cancellationToken)
     {
+        EnsureConfigured();
         using var response = await client.PostAsJsonAsync($"object/sign/{Uri.EscapeDataString(bucket)}/{EncodePath(path)}", new { expiresIn = 300 }, cancellationToken);
         response.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(cancellationToken));
@@ -33,9 +43,15 @@ internal sealed class SupabaseStorageSigner : IMediaSigner
 
     public async Task DeleteAsync(string bucket, string path, CancellationToken cancellationToken)
     {
+        EnsureConfigured();
         using var response = await client.DeleteAsync($"object/{Uri.EscapeDataString(bucket)}/{EncodePath(path)}", cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     private static string EncodePath(string path) => string.Join('/', path.Split('/').Select(Uri.EscapeDataString));
+
+    private void EnsureConfigured()
+    {
+        if (configurationError is not null) throw new InvalidOperationException(configurationError);
+    }
 }

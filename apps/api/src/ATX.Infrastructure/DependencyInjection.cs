@@ -57,7 +57,12 @@ public static class DependencyInjection
         if (!connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
             && !connectionString.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
         {
-            return connectionString;
+            var directConnectionBuilder = new NpgsqlConnectionStringBuilder(connectionString)
+            {
+                GssEncryptionMode = GssEncryptionMode.Disable
+            };
+
+            return directConnectionBuilder.ConnectionString;
         }
 
         var uri = new Uri(connectionString);
@@ -81,6 +86,9 @@ public static class DependencyInjection
             }
         }
 
+        // Supabase uses TLS. Disable Npgsql 10's optional Kerberos probe so
+        // minimal Linux containers do not attempt to load libgssapi_krb5.
+        builder.GssEncryptionMode = GssEncryptionMode.Disable;
         return builder.ConnectionString;
     }
 }
