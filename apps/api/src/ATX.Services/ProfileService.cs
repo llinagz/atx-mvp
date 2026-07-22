@@ -13,17 +13,20 @@ internal sealed class ProfileService : IProfileService
     private readonly IClock clock;
     private readonly IProfileRepository profiles;
     private readonly IGroupRepository groups;
+    private readonly IMediaSigner? mediaSigner;
 
     public ProfileService(
         ICurrentUserContext currentUser,
         IClock clock,
         IProfileRepository profiles,
-        IGroupRepository groups)
+        IGroupRepository groups,
+        IMediaSigner? mediaSigner = null)
     {
         this.currentUser = currentUser;
         this.clock = clock;
         this.profiles = profiles;
         this.groups = groups;
+        this.mediaSigner = mediaSigner;
     }
 
     public async Task<ProfileDto> GetMeAsync(CancellationToken cancellationToken)
@@ -36,6 +39,7 @@ internal sealed class ProfileService : IProfileService
 
     public async Task<ProfileDto> UpsertMeAsync(UpsertProfileRequest request, CancellationToken cancellationToken)
     {
+        var previous = await profiles.GetByIdAsync(currentUser.UserId, cancellationToken);
         var username = NormalizeUsername(request.Username);
         var profile = new Profile
         {
@@ -48,6 +52,7 @@ internal sealed class ProfileService : IProfileService
         };
 
         await profiles.UpsertAsync(profile, cancellationToken);
+        await StoredMedia.DeleteReplacedAsync(mediaSigner, previous?.AvatarUrl, profile.AvatarUrl, cancellationToken);
         return await ToProfileDtoAsync(profile, cancellationToken);
     }
 

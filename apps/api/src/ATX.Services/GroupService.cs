@@ -17,19 +17,22 @@ internal sealed class GroupService : IGroupService
     private readonly IProfileRepository profiles;
     private readonly IGroupRepository groups;
     private readonly IEventRepository events;
+    private readonly IMediaSigner? mediaSigner;
 
     public GroupService(
         ICurrentUserContext currentUser,
         IClock clock,
         IProfileRepository profiles,
         IGroupRepository groups,
-        IEventRepository events)
+        IEventRepository events,
+        IMediaSigner? mediaSigner = null)
     {
         this.currentUser = currentUser;
         this.clock = clock;
         this.profiles = profiles;
         this.groups = groups;
         this.events = events;
+        this.mediaSigner = mediaSigner;
     }
 
     public async Task<IReadOnlyCollection<GroupDto>> GetMyGroupsAsync(CancellationToken cancellationToken)
@@ -95,11 +98,13 @@ internal sealed class GroupService : IGroupService
         var group = await RequireGroupAsync(groupId, cancellationToken);
         await RequireAdminAsync(groupId, cancellationToken);
 
+        var previousImage = group.ImageUrl;
         group.Name = RequireText(request.Name, "name");
         group.Description = request.Description;
         group.ImageUrl = request.ImageUrl;
 
         await groups.UpdateAsync(group, cancellationToken);
+        await StoredMedia.DeleteReplacedAsync(mediaSigner, previousImage, group.ImageUrl, cancellationToken);
         return await MapGroupAsync(group, cancellationToken);
     }
 

@@ -14,13 +14,15 @@ internal sealed class EventService : IEventService
     private readonly IClock clock;
     private readonly IGroupRepository groups;
     private readonly IEventRepository events;
+    private readonly IMediaSigner? mediaSigner;
 
-    public EventService(ICurrentUserContext currentUser, IClock clock, IGroupRepository groups, IEventRepository events)
+    public EventService(ICurrentUserContext currentUser, IClock clock, IGroupRepository groups, IEventRepository events, IMediaSigner? mediaSigner = null)
     {
         this.currentUser = currentUser;
         this.clock = clock;
         this.groups = groups;
         this.events = events;
+        this.mediaSigner = mediaSigner;
     }
 
     public async Task<EventDto> GetEventAsync(Guid eventId, CancellationToken cancellationToken)
@@ -86,6 +88,7 @@ internal sealed class EventService : IEventService
             request.CheckInCloseDayOffset,
             request.CheckInCloseTime);
 
+        var previousImage = atxEvent.ImageUrl;
         atxEvent.Name = RequireText(request.Name, "name");
         atxEvent.Description = request.Description;
         atxEvent.ImageUrl = request.ImageUrl;
@@ -97,6 +100,7 @@ internal sealed class EventService : IEventService
         atxEvent.CheckInCloseTime = schedule.CloseTime;
 
         await events.UpdateAsync(atxEvent, cancellationToken);
+        await StoredMedia.DeleteReplacedAsync(mediaSigner, previousImage, atxEvent.ImageUrl, cancellationToken);
         return DtoMapper.ToDto(atxEvent, group, clock.UtcNow);
     }
 

@@ -1,0 +1,2 @@
+-- Historical production marker. Equivalent schema changes are retained in
+-- 20260611190000_extend_event_checkin_grace_window.sql for new environments.

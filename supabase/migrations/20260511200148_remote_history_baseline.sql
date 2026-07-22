@@ -1,0 +1,2 @@
+-- Historical production marker. The complete baseline is retained in
+-- 20260510190000_atx_mvp_schema.sql for new environments.

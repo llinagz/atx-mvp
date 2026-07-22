@@ -74,7 +74,7 @@ export async function createGroupAction(formData: FormData) {
   const group = await createGroup({
     name: text(formData, "name"),
     description: optionalText(formData, "description"),
-    imageUrl: await imageUrlFromFormData(formData, "imageFile")
+    imageUrl: imageUrlFromFormData(formData, "imageFile")
   });
 
   revalidatePath("/groups");
@@ -85,7 +85,7 @@ export async function updateGroupAction(groupId: string, formData: FormData) {
   await updateGroup(groupId, {
     name: text(formData, "name"),
     description: optionalText(formData, "description"),
-    imageUrl: await imageUrlFromFormData(formData, "imageFile", "currentImageUrl")
+    imageUrl: imageUrlFromFormData(formData, "imageFile", "currentImageUrl")
   });
 
   revalidatePath("/groups");
@@ -160,7 +160,7 @@ export async function createEventAction(formData: FormData) {
   const event = await createEvent(groupId, {
     name: text(formData, "name"),
     description: optionalText(formData, "description"),
-    imageUrl: await imageUrlFromFormData(formData, "imageFile"),
+    imageUrl: imageUrlFromFormData(formData, "imageFile"),
     pointsReward: positiveInt(formData, "pointsReward", 8),
     ...schedule
   });
@@ -175,7 +175,7 @@ export async function updateEventAction(eventId: string, formData: FormData) {
   const event = await updateEvent(eventId, {
     name: text(formData, "name"),
     description: optionalText(formData, "description"),
-    imageUrl: await imageUrlFromFormData(formData, "imageFile", "currentImageUrl"),
+    imageUrl: imageUrlFromFormData(formData, "imageFile", "currentImageUrl"),
     pointsReward: positiveInt(formData, "pointsReward", 8),
     isActive: formData.get("isActive") === "on",
     ...schedule
@@ -196,7 +196,7 @@ export async function deleteEventAction(eventId: string, groupId: string) {
 
 export async function createCheckInAction(eventId: string, formData: FormData) {
   await createCheckIn(eventId, {
-    imageUrl: await imageUrlFromFormData(formData, "imageFile")
+    imageUrl: imageUrlFromFormData(formData, "imageFile")
   });
 
   revalidatePath("/home");
@@ -217,7 +217,7 @@ export async function updateProfileAction(_: ActionState, formData: FormData): P
       username: text(formData, "username"),
       city: optionalText(formData, "city"),
       fullName: optionalText(formData, "fullName"),
-      avatarUrl: await imageUrlFromFormData(formData, "imageFile", "currentAvatarUrl")
+      avatarUrl: imageUrlFromFormData(formData, "imageFile", "currentAvatarUrl")
     });
 
     revalidatePath("/profile");

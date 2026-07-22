@@ -42,6 +42,7 @@ Variables utiles:
 - `NEXT_PUBLIC_APP_URL`: URL publica base de la web para callbacks OAuth cuando `origin` no llegue en cabeceras (ejemplo preview Vercel).
 - `SUPABASE_DB_CONNECTION_STRING`: connection string Postgres privada y obligatoria del backend para Supabase.
 - `SUPABASE_URL`: URL del proyecto Supabase usada por la API para validar JWT.
+- `SUPABASE_SERVICE_ROLE_KEY`: clave privada de servidor usada solo por la API para firmar y eliminar imágenes de Storage; nunca usar un prefijo `NEXT_PUBLIC_`.
 - `SUPABASE_JWT_AUDIENCE`: audience esperado del JWT; por defecto `authenticated`.
 - `ATX_ALLOW_DEMO_USER_HEADER=true`: fallback local para aceptar `X-User-Id` solo en `Development`.
 - `DATABASE_URL`: alternativa compatible con hosts como Render.

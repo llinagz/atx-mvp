@@ -37,7 +37,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ even
           </div>
         </div>
         <input name="currentImageUrl" type="hidden" value={event.imageUrl ?? ""} />
-        <PhotoField label="Imagen de portada" name="imageFile" hint="Si no eliges una imagen nueva, se conservara la portada actual." />
+        <PhotoField bucket="event-images" label="Imagen de portada" name="imageFile" hint="Si no eliges una imagen nueva, se conservara la portada actual." />
         <TextField label="Titulo del evento" name="name" defaultValue={event.name} required />
         <TextArea label="Descripcion" name="description" defaultValue={event.description ?? ""} />
         <TextField label="Puntos de recompensa" name="pointsReward" type="number" defaultValue={event.pointsReward} min={1} required />

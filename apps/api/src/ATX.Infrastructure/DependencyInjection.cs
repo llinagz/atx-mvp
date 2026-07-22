@@ -13,6 +13,7 @@ public static class DependencyInjection
     public static IServiceCollection AddAtxInfrastructure(this IServiceCollection services, IConfiguration? configuration = null)
     {
         services.AddHttpContextAccessor();
+        services.AddHttpClient<ATX.Application.Abstractions.IMediaSigner, SupabaseStorageSigner>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<ICurrentUserContext>(provider =>
         {

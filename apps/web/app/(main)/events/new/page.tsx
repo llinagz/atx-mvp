@@ -36,7 +36,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
               ))}
             </select>
           </div>
-          <PhotoField label="Imagen de portada" name="imageFile" hint="Formatos de imagen habituales, como JPG, PNG o WebP." />
+          <PhotoField bucket="event-images" label="Imagen de portada" name="imageFile" hint="Formatos de imagen habituales, como JPG, PNG o WebP." />
           <TextField label="Nombre del evento" name="name" placeholder="Underground Pulse" required />
           <TextArea label="Descripcion detallada" name="description" placeholder="Que experiencia deben vivir?" />
           <TextField label="Recompensa de evento" name="pointsReward" type="number" defaultValue={8} min={1} required />

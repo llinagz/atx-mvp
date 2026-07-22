@@ -50,7 +50,7 @@ export default async function CheckInCapturePage({ params }: { params: Promise<{
         </section>
         {canCheckIn ? (
           <>
-            <PhotoField label="Tu foto del check-in" name="imageFile" required hint="Selecciona una imagen desde tu galeria para validar tu asistencia." />
+            <PhotoField bucket="check-in-images" label="Tu foto del check-in" name="imageFile" required hint="Selecciona una imagen desde tu galeria para validar tu asistencia." />
             <div className="stats-grid">
               <button className="btn btn-secondary" type="reset">
                 <RefreshCw size={18} /> Rehacer

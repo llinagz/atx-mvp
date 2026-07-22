@@ -75,7 +75,42 @@ export async function atxApi<T>(path: string, init?: RequestInit): Promise<T> {
     }
   }
 
-  return response.json() as Promise<T>;
+  return hydrateMediaUrls(await response.json() as T);
+}
+
+async function hydrateMediaUrls<T>(value: T): Promise<T> {
+  const cache = new Map<string, string>();
+  async function visit(current: unknown): Promise<unknown> {
+    if (Array.isArray(current)) return Promise.all(current.map(visit));
+    if (!current || typeof current !== "object") return current;
+    const record = current as Record<string, unknown>;
+    await Promise.all(Object.entries(record).map(async ([key, child]) => {
+      if ((key === "avatarUrl" || key === "imageUrl" || key === "groupImageUrl") && typeof child === "string" && child.startsWith("storage://")) {
+        let signedUrl = cache.get(child);
+        if (!signedUrl) {
+          signedUrl = await signMedia(child);
+          cache.set(child, signedUrl);
+        }
+        record[key] = signedUrl;
+        return;
+      }
+      record[key] = await visit(child);
+    }));
+    return record;
+  }
+  return await visit(value) as T;
+}
+
+async function signMedia(reference: string) {
+  const accessToken = await getAccessToken();
+  const response = await fetch(`${apiBaseUrl}/media/sign`, {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    body: JSON.stringify({ reference })
+  });
+  if (!response.ok) throw new Error("No se pudo cargar la imagen privada.");
+  return (await response.json() as { signedUrl: string }).signedUrl;
 }
 
 function jsonInit(method: string, body: JsonBody): RequestInit {
