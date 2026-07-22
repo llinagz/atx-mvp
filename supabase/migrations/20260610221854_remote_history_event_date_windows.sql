@@ -1,0 +1,2 @@
+-- Historical production marker. Equivalent schema changes are retained in
+-- 20260610233000_event_date_windows.sql for new environments.

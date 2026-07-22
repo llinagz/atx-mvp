@@ -18,6 +18,7 @@ internal sealed class CheckInService : ICheckInService
     private readonly IGroupRepository groups;
     private readonly IEventRepository events;
     private readonly ICheckInRepository checkIns;
+    private readonly IMediaSigner? mediaSigner;
 
     public CheckInService(
         ICurrentUserContext currentUser,
@@ -25,7 +26,8 @@ internal sealed class CheckInService : ICheckInService
         IProfileRepository profiles,
         IGroupRepository groups,
         IEventRepository events,
-        ICheckInRepository checkIns)
+        ICheckInRepository checkIns,
+        IMediaSigner? mediaSigner = null)
     {
         this.currentUser = currentUser;
         this.clock = clock;
@@ -33,6 +35,7 @@ internal sealed class CheckInService : ICheckInService
         this.groups = groups;
         this.events = events;
         this.checkIns = checkIns;
+        this.mediaSigner = mediaSigner;
     }
 
     public async Task<IReadOnlyCollection<AvailableCheckInEventDto>> GetAvailableEventsAsync(CancellationToken cancellationToken)
@@ -207,6 +210,7 @@ internal sealed class CheckInService : ICheckInService
         }
 
         await checkIns.DeleteAsync(checkInId, cancellationToken);
+        await StoredMedia.DeleteReplacedAsync(mediaSigner, checkIn.ImageUrl, null, cancellationToken);
     }
 
     public async Task<int> ExpirePendingAsync(CancellationToken cancellationToken)

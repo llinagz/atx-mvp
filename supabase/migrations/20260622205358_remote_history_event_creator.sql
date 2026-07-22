@@ -1,0 +1,2 @@
+-- Historical production marker. Equivalent schema changes are retained in
+-- 20260622110000_event_creator_permissions.sql for new environments.

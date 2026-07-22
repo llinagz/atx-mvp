@@ -38,7 +38,7 @@ export default async function GroupSettingsPage({ params }: { params: Promise<{ 
               <p className="body-copy">Elige una nueva fotografia desde tu dispositivo.</p>
             </div>
             <input name="currentImageUrl" type="hidden" value={crew.imageUrl ?? ""} />
-            <PhotoField label="Foto de portada" name="imageFile" hint="Si no eliges una foto nueva, se conservara la portada actual." />
+            <PhotoField bucket="crew-images" label="Foto de portada" name="imageFile" hint="Si no eliges una foto nueva, se conservara la portada actual." />
             <TextField label="Nombre del grupo" name="name" defaultValue={crew.name} required />
             <TextArea label="Descripcion" name="description" defaultValue={crew.description ?? ""} />
             <div className="stats-grid">

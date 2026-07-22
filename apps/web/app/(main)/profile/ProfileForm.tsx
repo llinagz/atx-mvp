@@ -33,6 +33,7 @@ export function ProfileForm({ me }: { me: ProfileDto }) {
       <PhotoField
         label="Foto de perfil"
         name="imageFile"
+        bucket="avatars"
         hint="Elige una imagen desde tu dispositivo. Si no seleccionas una nueva, se conservara la actual."
       />
       <TextField

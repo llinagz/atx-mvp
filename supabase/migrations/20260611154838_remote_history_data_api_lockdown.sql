@@ -1,0 +1,2 @@
+-- Historical production marker. Equivalent schema changes are retained in
+-- 20260611103000_lock_down_business_data_api.sql for new environments.

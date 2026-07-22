@@ -12,6 +12,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPublicInviteService, PublicInviteService>();
         services.AddScoped<IEventService, EventService>();
         services.AddScoped<ICheckInService, CheckInService>();
+        services.AddScoped<IMediaService, MediaService>();
 
         return services;
     }

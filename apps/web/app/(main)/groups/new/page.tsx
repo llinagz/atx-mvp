@@ -19,7 +19,7 @@ export default function NewGroupPage() {
           <strong>Foto de portada</strong>
           <span className="body-copy">Elige una fotografia desde tu dispositivo.</span>
         </div>
-        <PhotoField label="Foto de portada" name="imageFile" hint="Formatos de imagen habituales, como JPG, PNG o WebP." />
+        <PhotoField bucket="crew-images" label="Foto de portada" name="imageFile" hint="Formatos de imagen habituales, como JPG, PNG o WebP." />
         <TextField label="Nombre del grupo" name="name" placeholder="Cumbres & Cafe" required />
         <TextArea label="Descripcion motivadora" name="description" placeholder="¿Qué hace unico a este grupo?" />
         <div className="stats-grid">
