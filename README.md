@@ -65,6 +65,8 @@ Recomendacion actual:
 - `apps/web` en Vercel.
 - `apps/api` en Render como unica API staging compartida.
 
+Si quieres probar con usuarios falsos en un entorno separado de produccion, usa la guia de staging aislado en `docs/isolated-staging.md`. Ese flujo usa una rama limpia desde `main`, un servicio Render separado y un proyecto Supabase propio para fake testing.
+
 ### Frontend en Vercel
 
 1. Importa el repo en Vercel.
@@ -78,6 +80,7 @@ Recomendacion actual:
 
 La API incluye un `Dockerfile` en `apps/api/src/ATX.Api/Dockerfile`.
 Tambien hay un `render.yaml` en la raiz para dejar el servicio documentado como Blueprint.
+Para el entorno aislado de usuarios falsos, usa `render.fake-testing.yaml` como referencia y apunta Render a la rama `sandbox/fake-testing-clean`.
 
 Configuracion sugerida del servicio:
 
